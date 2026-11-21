@@ -6,7 +6,7 @@ const parse = (activity: Activity, streams: StreamTracker = new Map()) =>
   parseActivity(activity, 'dl_user', streams);
 
 describe('parseActivity', () => {
-  it('ignores the user\'s own messages echoed back', () => {
+  it("ignores the user's own messages echoed back", () => {
     expect(parse({ type: 'message', id: '1', text: 'hi', from: { id: 'dl_user' } })).toEqual([]);
     expect(parse({ type: 'message', id: '1', text: 'hi', from: { role: 'user' } })).toEqual([]);
   });
@@ -16,7 +16,7 @@ describe('parseActivity', () => {
     expect(event).toMatchObject({ type: 'message', message: { id: 'm1', text: 'Hello' } });
   });
 
-  it('reports typing, with the agent\'s progress note when present', () => {
+  it("reports typing, with the agent's progress note when present", () => {
     expect(parse({ type: 'typing', from: bot })).toEqual([{ type: 'typing' }]);
     expect(
       parse({
@@ -31,15 +31,33 @@ describe('parseActivity', () => {
   it('streams chunks under one id and finishes with the final message', () => {
     const streams: StreamTracker = new Map();
     const first = parse(
-      { type: 'typing', id: 's1', text: 'Hel', from: bot, channelData: { streamType: 'streaming', streamSequence: 1 } },
+      {
+        type: 'typing',
+        id: 's1',
+        text: 'Hel',
+        from: bot,
+        channelData: { streamType: 'streaming', streamSequence: 1 },
+      },
       streams,
     );
     const second = parse(
-      { type: 'typing', id: 's2', text: 'Hello', from: bot, channelData: { streamType: 'streaming', streamId: 's1', streamSequence: 2 } },
+      {
+        type: 'typing',
+        id: 's2',
+        text: 'Hello',
+        from: bot,
+        channelData: { streamType: 'streaming', streamId: 's1', streamSequence: 2 },
+      },
       streams,
     );
     const final = parse(
-      { type: 'message', id: 's3', text: 'Hello there', from: bot, channelData: { streamType: 'final', streamId: 's1' } },
+      {
+        type: 'message',
+        id: 's3',
+        text: 'Hello there',
+        from: bot,
+        channelData: { streamType: 'final', streamId: 's1' },
+      },
       streams,
     );
     expect(first).toEqual([{ type: 'stream', id: 's1', text: 'Hel' }]);
@@ -64,7 +82,9 @@ describe('parseActivity', () => {
       type: 'typing',
       text: 'Hi',
       from: bot,
-      entities: [{ type: 'streaminfo', streamType: 'streaming', streamId: 'e1', streamSequence: 1 }],
+      entities: [
+        { type: 'streaminfo', streamType: 'streaming', streamId: 'e1', streamSequence: 1 },
+      ],
     });
     expect(event).toEqual({ type: 'stream', id: 'e1', text: 'Hi' });
   });
@@ -78,7 +98,12 @@ describe('parseActivity', () => {
       entities: [
         {
           type: 'https://schema.org/Message',
-          citation: [{ position: 1, appearance: { name: 'Policy', url: 'https://x.test/p', abstract: 'Abc' } }],
+          citation: [
+            {
+              position: 1,
+              appearance: { name: 'Policy', url: 'https://x.test/p', abstract: 'Abc' },
+            },
+          ],
         },
       ],
     });
@@ -113,7 +138,10 @@ describe('parseActivity', () => {
       suggestedActions: { actions: [{ title: 'Yes' }, { value: 'No' }, { value: 42 }] },
       attachments: [
         { contentType: 'application/vnd.microsoft.card.adaptive', content: card },
-        { contentType: 'application/vnd.microsoft.card.hero', content: { title: 'T', buttons: [{ title: 'Maybe' }] } },
+        {
+          contentType: 'application/vnd.microsoft.card.hero',
+          content: { title: 'T', buttons: [{ title: 'Maybe' }] },
+        },
       ],
     });
     expect(event?.type === 'message' && event.message).toMatchObject({
@@ -141,7 +169,9 @@ describe('findOAuthCard', () => {
   it('returns the card content when a sign-in card is attached', () => {
     const content = { connectionName: 'c', tokenExchangeResource: { id: 'r' } };
     expect(
-      findOAuthCard({ attachments: [{ contentType: 'application/vnd.microsoft.card.oauth', content }] }),
+      findOAuthCard({
+        attachments: [{ contentType: 'application/vnd.microsoft.card.oauth', content }],
+      }),
     ).toBe(content);
     expect(findOAuthCard({ attachments: [] })).toBeNull();
     expect(findOAuthCard({})).toBeNull();

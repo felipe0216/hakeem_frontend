@@ -194,7 +194,9 @@ export function parseActivity(
 
   const message = toMessage(activity, id);
   const empty =
-    message.text.trim() === '' && message.cards.length === 0 && message.suggestedActions.length === 0;
+    message.text.trim() === '' &&
+    message.cards.length === 0 &&
+    message.suggestedActions.length === 0;
   if (empty) return [];
   return [{ type: 'message', message }];
 }

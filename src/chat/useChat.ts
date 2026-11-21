@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Language } from '../i18n/I18nProvider';
 import type { AgentTransport } from '../transport/types';
-import { chatReducer, initialChatState } from './chatState';
+import { chatReducer, initialChatState, type ChatMessage } from './chatState';
 
 export const MAX_MESSAGE_LENGTH = 4000;
 /** How long to wait for a reply before telling the user something went wrong. */
@@ -85,5 +85,12 @@ export function useChat({ createTransport, language }: UseChatOptions) {
     setSession((value) => value + 1);
   }, []);
 
-  return { ...state, send, submitCard, restart, dispatch };
+  /** Shows a saved conversation and opens a fresh agent conversation to continue it. */
+  const resume = useCallback((messages: ChatMessage[]) => {
+    dispatch({ type: 'reset' });
+    dispatch({ type: 'load', messages });
+    setSession((value) => value + 1);
+  }, []);
+
+  return { ...state, send, submitCard, restart, resume };
 }

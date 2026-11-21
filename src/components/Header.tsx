@@ -24,7 +24,12 @@ export function Header({ mode, demo, onNewChat, extras }: HeaderProps) {
           </span>
         )}
         {mode === 'chat' && (
-          <button type="button" className="pill-button" onClick={onNewChat} aria-label={t('newChat')}>
+          <button
+            type="button"
+            className="pill-button"
+            onClick={onNewChat}
+            aria-label={t('newChat')}
+          >
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
               <path
                 d="M12 5v14M5 12h14"

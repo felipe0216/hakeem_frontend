@@ -10,7 +10,7 @@ export interface ChatMessage {
   suggestedActions: string[];
   cards: unknown[];
   /** Notice kinds are translated when shown, so the text follows the language toggle. */
-  notice?: 'error' | 'send-failed' | 'signin';
+  notice?: 'error' | 'send-failed' | 'signin' | 'resumed';
   signInUrl?: string;
 }
 
@@ -59,7 +59,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return initialChatState;
 
     case 'load':
-      return { ...state, messages: action.messages, thinking: false };
+      return {
+        ...state,
+        thinking: false,
+        messages: [...action.messages, { ...blank('resumed', 'notice'), notice: 'resumed' }],
+      };
 
     case 'card-submitted':
       return { ...state, thinking: true, thinkingLabel: undefined };
@@ -90,7 +94,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         thinking: false,
-        messages: [...state.messages, { ...blank(`timeout-${Date.now()}`, 'notice'), notice: 'error' }],
+        messages: [
+          ...state.messages,
+          { ...blank(`timeout-${Date.now()}`, 'notice'), notice: 'error' },
+        ],
       };
 
     case 'agent-event': {
@@ -134,7 +141,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             thinking: false,
             messages: [
               ...state.messages,
-              { ...blank(`signin-${Date.now()}`, 'notice'), notice: 'signin', signInUrl: event.url },
+              {
+                ...blank(`signin-${Date.now()}`, 'notice'),
+                notice: 'signin',
+                signInUrl: event.url,
+              },
             ],
           };
         case 'error':

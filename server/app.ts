@@ -4,6 +4,8 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { createEntraVerifier, requireUser, type TokenVerifier, type VerifiedUser } from './auth.js';
 import type { ServerConfig } from './config.js';
+import { historyRouter } from './history/routes.js';
+import type { HistoryStore } from './history/store.js';
 import { TokenIssueError, directLineUserId, issueDirectLineToken } from './directLineToken.js';
 import { rateLimit } from './rateLimit.js';
 
@@ -13,6 +15,8 @@ export interface AppDependencies {
   fetchImpl?: typeof fetch;
   /** Replaces Entra token checking in tests. */
   verifyToken?: TokenVerifier;
+  /** Where conversations are saved when history is kept on the server. */
+  historyStore?: HistoryStore;
 }
 
 /** Hosts the browser must reach besides this server. */
@@ -112,6 +116,19 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
     },
   );
 
+  if (config.public.history.mode === 'server' && dependencies.historyStore) {
+    app.use(
+      '/api/history',
+      sameOriginOnly,
+      rateLimit({ windowMs: 60_000, max: 240 }),
+      historyRouter({
+        store: dependencies.historyStore,
+        retentionDays: config.public.history.retentionDays,
+        userGuard,
+      }),
+    );
+  }
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
@@ -132,6 +149,12 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
 
   app.use(
     (error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      const status = (error as { status?: number } | null)?.status;
+      if (status && status >= 400 && status < 500) {
+        // Malformed or oversized request bodies.
+        res.status(status).json({ error: 'Bad request' });
+        return;
+      }
       console.error('Unhandled server error', error);
       if (!res.headersSent) res.status(500).json({ error: 'Internal error' });
     },

@@ -178,16 +178,14 @@ export class DirectLineTransport implements AgentTransport {
       return Promise.reject(new Error('Not connected.'));
     }
     return new Promise((resolve, reject) => {
-      connection
-        .postActivity({ ...activity, from: { id: this.userId, role: 'user' } })
-        .subscribe(
-          (id) => {
-            // The client reports a delivery it gave up on with the id "retry".
-            if (id === 'retry') reject(new Error('The message was not delivered.'));
-            else resolve();
-          },
-          (error) => reject(error instanceof Error ? error : new Error('Send failed.')),
-        );
+      connection.postActivity({ ...activity, from: { id: this.userId, role: 'user' } }).subscribe(
+        (id) => {
+          // The client reports a delivery it gave up on with the id "retry".
+          if (id === 'retry') reject(new Error('The message was not delivered.'));
+          else resolve();
+        },
+        (error) => reject(error instanceof Error ? error : new Error('Send failed.')),
+      );
     });
   }
 

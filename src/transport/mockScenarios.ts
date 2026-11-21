@@ -165,7 +165,10 @@ const rules: { pattern: RegExp; scenario: Record<Language, Scenario> }[] = [
     pattern: /sales|cost|revenue|region|how many|total|month|مبيعات|تكاليف|إجمالي|المنطقة|شهر/i,
     scenario: table,
   },
-  { pattern: /policy|document|remote|handbook|eligible|سياس|مستند|عن بُعد|المؤهلة/i, scenario: knowledge },
+  {
+    pattern: /policy|document|remote|handbook|eligible|سياس|مستند|عن بُعد|المؤهلة/i,
+    scenario: knowledge,
+  },
   { pattern: /trend|research|summar|sector|اتجاه|لخّص|قطاع|ابحث/i, scenario: research },
 ];
 

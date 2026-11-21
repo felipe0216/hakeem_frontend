@@ -49,6 +49,10 @@ export const ar: Strings = {
   historyEmpty: 'لا توجد محادثات محفوظة بعد.',
   historyDelete: 'حذف المحادثة',
   historyClose: 'إغلاق السجل',
+  historyLoading: 'جارٍ التحميل…',
+  historyError: 'تعذّر تحميل السجل.',
+  historyResumed: 'هذه محادثة محفوظة. يمكنك المتابعة، لكن حكيم لا يتذكّر الرسائل السابقة.',
+  historyBrowserNote: 'محفوظة على هذا الجهاز فقط.',
   settingsError: 'تعذّر على التطبيق تحميل إعداداته.',
   charCount: '{count} من {max} حرفاً',
 };

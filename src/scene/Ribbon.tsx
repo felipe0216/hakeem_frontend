@@ -66,10 +66,7 @@ export function Ribbon({ shape, energy }: RibbonProps) {
     return { geometry, centres, sides, tangents };
   }, [shape]);
 
-  const scratch = useMemo(
-    () => ({ normal: new THREE.Vector3(), centre: new THREE.Vector3() }),
-    [],
-  );
+  const scratch = useMemo(() => ({ normal: new THREE.Vector3(), centre: new THREE.Vector3() }), []);
 
   useFrame((_, delta) => {
     const speed = 1 + energy.current * 2.2;

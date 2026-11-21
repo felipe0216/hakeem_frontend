@@ -36,7 +36,9 @@ describe('createEntraVerifier', () => {
 
   it('rejects the wrong audience, issuer, tenant, signature, expiry and junk', async () => {
     await expect(verify(await sign({ ...good, aud: 'someone-else' }))).rejects.toThrow();
-    await expect(verify(await sign({ ...good, iss: 'https://evil.example/v2.0' }))).rejects.toThrow();
+    await expect(
+      verify(await sign({ ...good, iss: 'https://evil.example/v2.0' })),
+    ).rejects.toThrow();
     await expect(verify(await sign({ ...good, tid: 'other-tenant' }))).rejects.toThrow();
     await expect(verify(await signWithOtherKey(good))).rejects.toThrow();
     await expect(verify(await sign(good, { expired: true }))).rejects.toThrow();
@@ -68,7 +70,9 @@ describe('token endpoint with sign-in on', () => {
   it('refuses requests without a valid token', async () => {
     const app = createApp(config(), { fetchImpl, verifyToken: verify });
     expect((await request(app).post('/api/directline/token')).status).toBe(401);
-    const bad = await request(app).post('/api/directline/token').set('Authorization', 'Bearer nope');
+    const bad = await request(app)
+      .post('/api/directline/token')
+      .set('Authorization', 'Bearer nope');
     expect(bad.status).toBe(401);
   });
 

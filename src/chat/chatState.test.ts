@@ -23,7 +23,10 @@ describe('chatReducer', () => {
 
   it('replaces the streamed text with the final message instead of duplicating it', () => {
     let state: ChatState = initialChatState;
-    state = chatReducer(state, { type: 'agent-event', event: { type: 'stream', id: 'a1', text: 'Hel' } });
+    state = chatReducer(state, {
+      type: 'agent-event',
+      event: { type: 'stream', id: 'a1', text: 'Hel' },
+    });
     state = chatReducer(state, {
       type: 'agent-event',
       event: { type: 'message', message: message('a1', 'Hello') },
@@ -51,7 +54,10 @@ describe('chatReducer', () => {
   it('clears old suggestions when the user sends again', () => {
     let state = chatReducer(initialChatState, {
       type: 'agent-event',
-      event: { type: 'message', message: { ...message('a1', 'Hello'), suggestedActions: ['More'] } },
+      event: {
+        type: 'message',
+        message: { ...message('a1', 'Hello'), suggestedActions: ['More'] },
+      },
     });
     state = chatReducer(state, { type: 'user-message', id: 'u2', text: 'More' });
     expect(state.messages[0]!.suggestedActions).toEqual([]);

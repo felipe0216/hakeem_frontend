@@ -3,7 +3,11 @@ import type { Activity } from './activities';
 import type { DirectLineConnection, DirectLineToken } from './DirectLineTransport';
 
 const USER_ID_KEY = 'hakeem.userId';
-const TRUSTED_DIRECT_LINE_HOSTS = ['botframework.com', 'botframework.azure.us', 'botframework.azure.cn'];
+const TRUSTED_DIRECT_LINE_HOSTS = [
+  'botframework.com',
+  'botframework.azure.us',
+  'botframework.azure.cn',
+];
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /** Direct Line user IDs must start with "dl_". */

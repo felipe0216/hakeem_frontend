@@ -47,6 +47,11 @@ export const en = {
   historyEmpty: 'No saved conversations yet.',
   historyDelete: 'Delete conversation',
   historyClose: 'Close history',
+  historyLoading: 'Loading…',
+  historyError: 'History could not be loaded.',
+  historyResumed:
+    'This is a saved conversation. You can keep going, but Hakeem does not remember the earlier messages.',
+  historyBrowserNote: 'Saved on this device only.',
   settingsError: 'The app could not load its settings.',
   charCount: '{count} of {max} characters',
 };

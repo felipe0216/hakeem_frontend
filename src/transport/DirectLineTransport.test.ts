@@ -180,7 +180,11 @@ describe('DirectLineTransport', () => {
   });
 
   it('falls back to a visible sign-in prompt when silent sign-in is not possible', async () => {
-    for (const exchangeToken of [undefined, async () => null, async () => Promise.reject(new Error('x'))]) {
+    for (const exchangeToken of [
+      undefined,
+      async () => null,
+      async () => Promise.reject(new Error('x')),
+    ]) {
       const { fake, events, connecting } = await setup({ exchangeToken });
       fake.status(2);
       await connecting;

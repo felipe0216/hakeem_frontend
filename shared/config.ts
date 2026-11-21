@@ -14,4 +14,9 @@ export interface PublicConfig {
     tokenExchangeScope: string | null;
   };
   defaultLanguage: 'en' | 'ar';
+  history: {
+    /** "browser" keeps history on this device; "server" keeps it per signed-in user. */
+    mode: 'off' | 'browser' | 'server';
+    retentionDays: number;
+  };
 }

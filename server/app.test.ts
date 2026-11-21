@@ -51,7 +51,11 @@ describe('POST /api/directline/token', () => {
   });
 
   it('exchanges the secret for a token bound to a dl_ user and hides the secret', async () => {
-    const { impl, calls } = fakeFetch(200, { token: 'tok', conversationId: 'c1', expires_in: 3600 });
+    const { impl, calls } = fakeFetch(200, {
+      token: 'tok',
+      conversationId: 'c1',
+      expires_in: 3600,
+    });
     const response = await request(createApp(secretConfig(), { fetchImpl: impl })).post(
       '/api/directline/token',
     );

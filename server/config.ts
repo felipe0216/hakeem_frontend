@@ -30,6 +30,25 @@ const schema = z
     ENTRA_CANVAS_CLIENT_ID: optionalString,
     ENTRA_TOKEN_EXCHANGE_SCOPE: optionalString,
     DEFAULT_LANGUAGE: z.preprocess(emptyToUndefined, z.enum(['en', 'ar']).default('en')),
+    HISTORY_STORE: z.preprocess(
+      emptyToUndefined,
+      z.enum(['off', 'browser', 'azure-table']).default('browser'),
+    ),
+    HISTORY_RETENTION_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(3650).default(90),
+    ),
+    HISTORY_TABLE_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
+    HISTORY_TABLE_NAME: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(
+          /^[A-Za-z][A-Za-z0-9]{2,62}$/,
+          'Use 3 to 63 letters and digits, starting with a letter.',
+        )
+        .default('hakeemhistory'),
+    ),
   })
   .superRefine((env, ctx) => {
     if (
@@ -40,9 +59,24 @@ const schema = z
       ctx.addIssue({
         code: 'custom',
         path: ['DIRECTLINE_TOKEN_ENDPOINT'],
-        message:
-          'AGENT_TRANSPORT=directline needs DIRECTLINE_TOKEN_ENDPOINT or DIRECTLINE_SECRET.',
+        message: 'AGENT_TRANSPORT=directline needs DIRECTLINE_TOKEN_ENDPOINT or DIRECTLINE_SECRET.',
       });
+    }
+    if (env.HISTORY_STORE === 'azure-table') {
+      if (!env.AUTH_ENABLED) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['HISTORY_STORE'],
+          message: 'HISTORY_STORE=azure-table needs AUTH_ENABLED=true so history is kept per user.',
+        });
+      }
+      if (!env.HISTORY_TABLE_ENDPOINT) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['HISTORY_TABLE_ENDPOINT'],
+          message: 'HISTORY_STORE=azure-table needs HISTORY_TABLE_ENDPOINT.',
+        });
+      }
     }
     if (env.AUTH_ENABLED) {
       for (const key of [
@@ -67,6 +101,8 @@ export interface ServerConfig {
   directLineSecret: string | null;
   /** Direct Line base URL used when the server issues tokens. */
   directLineDomain: string;
+  /** Azure Table Storage location for history; null unless HISTORY_STORE=azure-table. */
+  historyTable: { endpoint: string; name: string } | null;
   public: PublicConfig;
 }
 
@@ -86,6 +122,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     port: value.PORT,
     directLineSecret: value.DIRECTLINE_SECRET ?? null,
     directLineDomain: value.DIRECTLINE_DOMAIN.replace(/\/+$/, ''),
+    historyTable:
+      value.HISTORY_STORE === 'azure-table' && value.HISTORY_TABLE_ENDPOINT
+        ? { endpoint: value.HISTORY_TABLE_ENDPOINT, name: value.HISTORY_TABLE_NAME }
+        : null,
     public: {
       agentTransport: value.AGENT_TRANSPORT,
       directLineTokenEndpoint: value.DIRECTLINE_TOKEN_ENDPOINT ?? null,
@@ -98,6 +138,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         tokenExchangeScope: value.ENTRA_TOKEN_EXCHANGE_SCOPE ?? null,
       },
       defaultLanguage: value.DEFAULT_LANGUAGE,
+      history: {
+        mode: value.HISTORY_STORE === 'azure-table' ? 'server' : value.HISTORY_STORE,
+        retentionDays: value.HISTORY_RETENTION_DAYS,
+      },
     },
   };
 }

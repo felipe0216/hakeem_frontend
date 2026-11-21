@@ -34,7 +34,15 @@ describe('chartSeries', () => {
 
   it('returns nothing for tables that are too small, too large or have no numbers', () => {
     expect(chartSeries({ headers, rows: rows.slice(0, 1) })).toEqual([]);
-    expect(chartSeries({ headers: ['A', 'B'], rows: [['x', 'y'], ['z', 'w']] })).toEqual([]);
+    expect(
+      chartSeries({
+        headers: ['A', 'B'],
+        rows: [
+          ['x', 'y'],
+          ['z', 'w'],
+        ],
+      }),
+    ).toEqual([]);
     const many = Array.from({ length: 30 }, (_, index) => [`r${index}`, '1']);
     expect(chartSeries({ headers: ['A', 'B'], rows: many })).toEqual([]);
   });

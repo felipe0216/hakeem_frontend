@@ -46,6 +46,14 @@ function safeHttpUrl(url: string | undefined): string | undefined {
 export function MessageBubble({ message, busy, onSuggestion, onCardSubmit }: MessageBubbleProps) {
   const { t } = useI18n();
 
+  if (message.role === 'notice' && message.notice === 'resumed') {
+    return (
+      <div className="notice" data-kind="resumed" role="note">
+        <span>{t('historyResumed')}</span>
+      </div>
+    );
+  }
+
   if (message.role === 'notice') {
     const signInUrl = safeHttpUrl(message.signInUrl);
     return (
