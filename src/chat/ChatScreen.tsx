@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback } from 'react';
 import type { PublicConfig } from '../../shared/config';
+import type { Session } from '../auth/AuthGate';
 import { Header } from '../components/Header';
 import { Logo } from '../components/Logo';
 import { useI18n } from '../i18n/I18nProvider';
@@ -14,10 +15,16 @@ import { useChat } from './useChat';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function ChatScreen({ config }: { config: PublicConfig }) {
+interface ChatScreenProps {
+  config: PublicConfig;
+  /** The signed-in user, or null when sign-in is switched off. */
+  session: Session | null;
+}
+
+export function ChatScreen({ config, session }: ChatScreenProps) {
   const { t, language, direction } = useI18n();
   const chat = useChat({
-    createTransport: () => createTransport({ config, language }),
+    createTransport: () => createTransport({ config, language, identity: session?.identity }),
     language,
   });
   const mode = chat.messages.length > 0 ? 'chat' : 'hero';
@@ -42,7 +49,34 @@ export function ChatScreen({ config }: { config: PublicConfig }) {
   return (
     <div className="app" data-mode={mode}>
       <SceneLayer mode={mode} thinking={busy} rtl={direction === 'rtl'} />
-      <Header mode={mode} demo={config.agentTransport === 'mock'} onNewChat={restart} />
+      <Header
+        mode={mode}
+        demo={config.agentTransport === 'mock'}
+        onNewChat={restart}
+        extras={
+          session && (
+            <button
+              type="button"
+              className="pill-button"
+              onClick={session.signOut}
+              title={session.user.email}
+              aria-label={t('signOut')}
+            >
+              <span>{t('signOut')}</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                <path
+                  d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )
+        }
+      />
 
       <main className="app-main">
         <AnimatePresence mode="wait" initial={false}>

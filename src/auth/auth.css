@@ -1,0 +1,43 @@
+.sign-in {
+  margin: auto;
+  padding: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: rise 0.9s var(--ease-out) both;
+}
+
+.sign-in h1 {
+  margin: 28px 0 0;
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+  font-weight: 500;
+}
+
+.sign-in p {
+  margin: 0;
+  max-inline-size: 40ch;
+  color: var(--text-on-dark-muted);
+}
+
+.sign-in-error {
+  color: #ffb3c6 !important;
+}
+
+.primary-button {
+  margin-block-start: 16px;
+  min-block-size: 48px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy) 60%);
+  color: var(--white);
+  font-weight: 600;
+  box-shadow: 0 14px 34px rgb(151 0 47 / 0.4);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.primary-button:hover {
+  transform: translateY(-2px);
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PublicConfig } from '../shared/config';
+import { AuthGate } from './auth/AuthGate';
 import { ChatScreen } from './chat/ChatScreen';
 import { loadRuntimeConfig } from './config/runtimeConfig';
 import { I18nProvider } from './i18n/I18nProvider';
@@ -53,7 +54,9 @@ export function App() {
 
   return (
     <I18nProvider defaultLanguage={state.config.defaultLanguage}>
-      <ChatScreen config={state.config} />
+      <AuthGate config={state.config}>
+        {(session) => <ChatScreen config={state.config} session={session} />}
+      </AuthGate>
     </I18nProvider>
   );
 }

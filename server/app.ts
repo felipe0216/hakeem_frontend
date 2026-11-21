@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import { createEntraVerifier, requireUser, type TokenVerifier, type VerifiedUser } from './auth.js';
 import type { ServerConfig } from './config.js';
 import { TokenIssueError, directLineUserId, issueDirectLineToken } from './directLineToken.js';
 import { rateLimit } from './rateLimit.js';
@@ -10,6 +11,8 @@ export interface AppDependencies {
   /** Folder with the built web app. Omitted in tests and in development. */
   staticDir?: string;
   fetchImpl?: typeof fetch;
+  /** Replaces Entra token checking in tests. */
+  verifyToken?: TokenVerifier;
 }
 
 /** Hosts the browser must reach besides this server. */
@@ -39,6 +42,13 @@ const sameOriginOnly: express.RequestHandler = (req, res, next) => {
 
 export function createApp(config: ServerConfig, dependencies: AppDependencies = {}): Express {
   const { staticDir, fetchImpl } = dependencies;
+  const { auth } = config.public;
+  // With sign-in on, API routes that act for a user require a valid token.
+  const userGuard: express.RequestHandler = auth.enabled
+    ? requireUser(
+        dependencies.verifyToken ?? createEntraVerifier(auth.tenantId!, auth.canvasClientId!),
+      )
+    : (_req, _res, next) => next();
   const app = express();
   app.disable('x-powered-by');
   // App Service terminates TLS in front of the app.
@@ -46,6 +56,8 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
 
   app.use(
     helmet({
+      // The sign-in return page must be free to talk to the window that opened it.
+      crossOriginOpenerPolicy: false,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -64,6 +76,11 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
     }),
   );
 
+  app.use((req, res, next) => {
+    if (req.path !== '/redirect.html') res.set('Cross-Origin-Opener-Policy', 'same-origin');
+    next();
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -77,6 +94,7 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
     '/api/directline/token',
     sameOriginOnly,
     rateLimit({ windowMs: 60_000, max: 20 }),
+    userGuard,
     async (_req, res) => {
       res.set('Cache-Control', 'no-store');
       if (config.public.agentTransport !== 'directline' || !config.directLineSecret) {
@@ -84,7 +102,8 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
         return;
       }
       try {
-        res.json(await issueDirectLineToken(config, directLineUserId(), fetchImpl));
+        const user = res.locals.user as VerifiedUser | undefined;
+        res.json(await issueDirectLineToken(config, directLineUserId(user?.id), fetchImpl));
       } catch (error) {
         if (!(error instanceof TokenIssueError)) throw error;
         console.error(`Direct Line token request failed: ${error.message}`);
