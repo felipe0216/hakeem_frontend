@@ -39,6 +39,8 @@ If you only have PNG files, see `src/assets/brand/README.md`.
 
 Deploying in demo mode first proves the pipeline and hosting work before the agent and sign-in are involved.
 
+New to Azure DevOps? `DEPLOY_GUIDE.md` covers this part in more detail, with explanations and troubleshooting. The steps below are the short version.
+
 ### 2.1 Put the code in Azure DevOps
 
 1. In Azure DevOps, open your project, then **Repos**.

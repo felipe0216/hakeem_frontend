@@ -8,7 +8,8 @@ It runs out of the box against a **mock agent**. Connecting the real agent, sign
 
 | File | What it is |
 |---|---|
-| `PLUG_IN_GUIDE.md` | Step-by-step: swap the logo, deploy, connect the real agent, turn on sign-in. **Start here.** |
+| `DEPLOY_GUIDE.md` | Beginner-friendly, step-by-step deployment to Azure in demo mode. **Start here.** |
+| `PLUG_IN_GUIDE.md` | Swap the logo, connect the real agent, turn on sign-in and Azure history. |
 | `PROJECT_SPEC.md` | The master plan: architecture, modules, settings, checklist. |
 | `DECISION_TRACKER.md` | Log of decisions and open questions. Overrides the spec where they differ. |
 | `.env.example` | Every setting, explained. |
