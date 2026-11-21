@@ -1,0 +1,105 @@
+# Builds, tests and deploys Hakeem to Azure App Service (Linux, Node).
+#
+# Before the first run, set the three values under "variables" below.
+# Everything else (agent, sign-in, language) is configured in the App Service's
+# Environment variables, not here. See PLUG_IN_GUIDE.md.
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  # Name of the Azure Resource Manager service connection in Azure DevOps
+  # (Project settings > Service connections).
+  azureServiceConnection: 'CHANGE-ME-service-connection'
+  # Name of the App Service (the part before .azurewebsites.net).
+  webAppName: 'CHANGE-ME-app-service-name'
+  # Azure DevOps environment used to record deployments (created on first run).
+  deployEnvironment: 'hakeem-production'
+
+  nodeVersion: '22.x'
+  packageName: 'hakeem-frontend.zip'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: Build
+    displayName: Build and test
+    jobs:
+      - job: Build
+        steps:
+          - task: UseNode@1
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              version: $(nodeVersion)
+
+          - script: npm ci
+            displayName: Install dependencies
+
+          - script: npm audit --omit=dev --audit-level=high
+            displayName: Check runtime dependencies for known vulnerabilities
+
+          - script: npm run typecheck
+            displayName: Type check
+
+          - script: npm run lint
+            displayName: Lint
+
+          - script: npm test
+            displayName: Test
+
+          - script: npm run build
+            displayName: Build web app and server
+
+          # The server only needs four small packages at run time; drop the build tools.
+          - script: npm prune --omit=dev
+            displayName: Remove build-only dependencies
+
+          # Only what the server needs to run goes into the package.
+          - script: |
+              set -e
+              mkdir -p "$(Build.BinariesDirectory)/app"
+              cp -r dist node_modules package.json package-lock.json "$(Build.BinariesDirectory)/app/"
+            displayName: Collect run-time files
+
+          - task: ArchiveFiles@2
+            displayName: Package
+            inputs:
+              rootFolderOrFile: '$(Build.BinariesDirectory)/app'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/$(packageName)'
+              replaceExistingArchive: true
+              verbose: false
+
+          - publish: '$(Build.ArtifactStagingDirectory)/$(packageName)'
+            artifact: drop
+            displayName: Publish package
+
+  - stage: Deploy
+    displayName: Deploy to App Service
+    dependsOn: Build
+    # Deploy only from main, never from pull requests.
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: Deploy
+        environment: $(deployEnvironment)
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureWebApp@1
+                  displayName: Deploy package
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    appType: webAppLinux
+                    appName: $(webAppName)
+                    package: '$(Pipeline.Workspace)/drop/$(packageName)'
+                    startUpCommand: 'node dist/server/index.js'
