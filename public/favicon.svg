@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 250" role="img" aria-label="Hakeem">
+  <title>Hakeem</title>
+  <defs>
+    <linearGradient id="hk-body" x1="20" y1="60" x2="190" y2="235" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8A0A22"/>
+      <stop offset="0.55" stop-color="#7A0218"/>
+      <stop offset="1" stop-color="#97002F"/>
+    </linearGradient>
+    <linearGradient id="hk-banner" x1="10" y1="10" x2="199" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#97002F"/>
+      <stop offset="1" stop-color="#7A0218"/>
+    </linearGradient>
+    <linearGradient id="hk-fold-top" x1="92" y1="48" x2="142" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C2274F" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#C2274F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hk-fold-bottom" x1="176" y1="186" x2="132" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C9365C" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#C9365C" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#hk-body)" d="M120 53C70 40 0 80 0 150C0 205 45 250 100 250C155 250 200 205 200 158C200 126 178 94 140 93C125 92.5 113 94 106 97C125 99 165 112 165 157C165 195 135 220 101 220C65 220 38 192 38 155C38 120 60 85 97 72C112 66 128 62 142 60Z"/>
+  <path fill="url(#hk-fold-bottom)" d="M165 170C160 198 138 219 108 220L132 245C162 234 186 210 196 180Z"/>
+  <path fill="url(#hk-banner)" d="M10 55C15 32 32 10 57 6C95 1 108 31 140 34C165 35 185 28 199 19C190 38 172 54 140 56C105 57 85 41 50 40C32 40 20 46 10 55Z"/>
+  <path fill="url(#hk-fold-top)" d="M84 44C100 48 120 55 142 56L142 60C128 62 112 66 97 72C92 62 88 52 84 44Z"/>
+</svg>

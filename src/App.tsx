@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { PublicConfig } from '../shared/config';
+import { ChatScreen } from './chat/ChatScreen';
 import { loadRuntimeConfig } from './config/runtimeConfig';
+import { I18nProvider } from './i18n/I18nProvider';
 
 type State =
   | { status: 'loading' }
   | { status: 'ready'; config: PublicConfig }
-  | { status: 'error'; message: string };
+  | { status: 'error' };
 
-/** Placeholder shell. Replaced by the real interface in later items. */
 export function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -17,28 +19,41 @@ export function App() {
       .then((config) => setState({ status: 'ready', config }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setState({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Unknown error',
-        });
+        console.error('Could not load settings', error);
+        setState({ status: 'error' });
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
+
+  if (state.status === 'loading') {
+    return <div className="boot" aria-busy="true" />;
+  }
+
+  if (state.status === 'error') {
+    // Settings failed to load, so the language is unknown: show both.
+    return (
+      <div className="boot" role="alert">
+        <p>The app could not load its settings.</p>
+        <p lang="ar" dir="rtl">
+          تعذّر على التطبيق تحميل إعداداته.
+        </p>
+        <button
+          type="button"
+          className="pill-button"
+          onClick={() => {
+            setState({ status: 'loading' });
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Try again / حاول مرة أخرى
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
-      <h1>Hakeem</h1>
-      {state.status === 'loading' && <p>Loading settings…</p>}
-      {state.status === 'error' && (
-        <p role="alert">Could not load settings from the server. {state.message}</p>
-      )}
-      {state.status === 'ready' && (
-        <ul>
-          <li>Agent: {state.config.agentTransport}</li>
-          <li>Sign-in: {state.config.auth.enabled ? 'on' : 'off'}</li>
-          <li>Default language: {state.config.defaultLanguage}</li>
-        </ul>
-      )}
-    </main>
+    <I18nProvider defaultLanguage={state.config.defaultLanguage}>
+      <ChatScreen config={state.config} />
+    </I18nProvider>
   );
 }
