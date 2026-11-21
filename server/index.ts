@@ -13,11 +13,18 @@ try {
     ? await AzureTableHistoryStore.connect(config.historyTable.endpoint, config.historyTable.name)
     : undefined;
   const app = createApp(config, { staticDir, historyStore });
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     console.log(
       `Hakeem server listening on port ${config.port} (agent: ${config.public.agentTransport}, sign-in: ${config.public.auth.enabled ? 'on' : 'off'}, history: ${config.public.history.mode})`,
     );
   });
+  // App Service sends SIGTERM before it restarts or scales in; finish open requests first.
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 10_000).unref();
+    });
+  }
 } catch (error) {
   if (error instanceof ConfigError) {
     console.error(error.message);

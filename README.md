@@ -1,16 +1,18 @@
 # Hakeem Front End
 
-A custom chat website for the Hakeem Copilot Studio agent.
+A custom chat website for the Hakeem Copilot Studio agent: a 3D opening scene, a chat interface with streaming answers, tables, charts and sources, English and Arabic, sign-in, and saved history.
 
-**Status:** scaffold in place; see the checklist in `PROJECT_SPEC.md`.
+It runs out of the box against a **mock agent**. Connecting the real agent, sign-in and Azure is done with settings only; see `PLUG_IN_GUIDE.md`.
 
 ## Documents
 
 | File | What it is |
 |---|---|
+| `PLUG_IN_GUIDE.md` | Step-by-step: swap the logo, deploy, connect the real agent, turn on sign-in. **Start here.** |
 | `PROJECT_SPEC.md` | The master plan: architecture, modules, settings, checklist. |
 | `DECISION_TRACKER.md` | Log of decisions and open questions. Overrides the spec where they differ. |
-| `PLUG_IN_GUIDE.md` | Steps to swap the logo, connect the real agent and deploy to Azure. Written at the end of the build. |
+| `.env.example` | Every setting, explained. |
+| `src/assets/brand/README.md` | How to replace the logo. |
 
 ## Running it
 
@@ -24,9 +26,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. With no settings it uses the mock agent.
+Open http://localhost:5173. With no settings it uses the mock agent ("Demo mode").
 
-To change settings locally, copy `.env.example` to `.env` and edit it. Every setting is explained in that file.
+In demo mode, try asking about *sales* (table and chart), a *policy* (sources), *trends* (long answer), or type *error*.
+
+To change settings locally, copy `.env.example` to `.env` and edit it.
 
 ## Commands
 
@@ -36,5 +40,12 @@ To change settings locally, copy `.env.example` to `.env` and edit it. Every set
 | `npm run build` | Builds the web app and the server into `dist/`. |
 | `npm start` | Runs the built server, which also serves the web app. This is what Azure runs. |
 | `npm run typecheck` | Checks types. |
-| `npm run lint` | Checks code style. |
+| `npm run lint` | Checks code rules. |
 | `npm test` | Runs the tests. |
+| `npm run format` | Formats the code. |
+
+## How it fits together
+
+- The chat talks to one interface, `AgentTransport` (`src/transport/types.ts`). `MockTransport` and `DirectLineTransport` implement it; the `AGENT_TRANSPORT` setting picks one.
+- Settings are read by the server at start-up and sent to the browser from `/api/config`, so changing one needs a restart, not a rebuild.
+- The logo is read from `src/assets/brand/` only.

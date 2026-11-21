@@ -117,7 +117,7 @@ function Contents({ mode, thinking, rtl }: Omit<SceneProps, 'onContextLost'>) {
 export default function Scene3D({ onContextLost, ...props }: SceneProps) {
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={[1, 1.75]}
       camera={{ position: [0, 0, 10], fov: 40 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {

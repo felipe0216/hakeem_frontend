@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import compression from 'compression';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { createEntraVerifier, requireUser, type TokenVerifier, type VerifiedUser } from './auth.js';
@@ -84,6 +85,8 @@ export function createApp(config: ServerConfig, dependencies: AppDependencies = 
     if (req.path !== '/redirect.html') res.set('Cross-Origin-Opener-Policy', 'same-origin');
     next();
   });
+
+  app.use(compression());
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });

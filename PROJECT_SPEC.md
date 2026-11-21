@@ -19,10 +19,13 @@ Browser (React app)
   └─ Sign-in (MSAL)             → only active with the real agent
 
 Node server (same App Service)
-  ├─ Serves the built React app
-  ├─ GET /api/config            → non-secret settings read from App Service settings
-  └─ GET /api/directline/token  → swaps the Direct Line secret for a short-lived token
-                                  (only used if "Require secured access" is on)
+  ├─ Serves the built React app and the sign-in return page (/redirect.html)
+  ├─ GET  /api/config            → non-secret settings read from App Service settings
+  ├─ GET  /api/health            → health check
+  ├─ POST /api/directline/token  → swaps the Direct Line secret for a short-lived token
+  │                                (only used if "Require secured access" is on)
+  └─ /api/history                → saved conversations per signed-in user
+                                   (only when HISTORY_STORE=azure-table)
 
 Copilot Studio (company tenant)
   └─ Hakeem agent, standard harness, "Authenticate manually" (Entra ID)
@@ -34,35 +37,38 @@ Key ideas:
 - **Runtime config.** Settings are read by the server from App Service settings and sent to the browser at startup. Changing a value needs a restart, not a rebuild.
 - **Single sign-on.** The user signs in once on the site. When Hakeem asks for sign-in, the site answers silently with a token (Direct Line token exchange), so no sign-in card appears in the chat.
 
-## 3. Folder Structure (target)
+## 3. Folder Structure
 
 ```
 hakeem_frontend/
-├─ PROJECT_SPEC.md
-├─ DECISION_TRACKER.md
-├─ README.md
-├─ PLUG_IN_GUIDE.md            # step-by-step: logo, agent, Azure (written in item 9)
+├─ PROJECT_SPEC.md, DECISION_TRACKER.md, README.md, PLUG_IN_GUIDE.md
 ├─ package.json                # dependencies (Node equivalent of requirements.txt)
 ├─ .env.example                # every setting, with explanations, no real values
 ├─ azure-pipelines.yml         # Azure DevOps build + deploy
-├─ shared/
-│  └─ config.ts                # shape of the settings the browser may see
+├─ index.html                  # the app
+├─ redirect.html               # sign-in return page
+├─ shared/                     # types used by both browser and server
+│  ├─ config.ts                # settings the browser may see
+│  └─ history.ts               # saved-conversation shapes and limits
 ├─ server/
 │  ├─ index.ts                 # starts the server
-│  ├─ app.ts                   # static hosting, /api/config, /api/health, /api/directline/token
-│  └─ config.ts                # reads and validates settings
+│  ├─ app.ts                   # routes, security headers, static hosting
+│  ├─ config.ts                # reads and validates settings
+│  ├─ auth.ts                  # checks Entra ID tokens
+│  ├─ directLineToken.ts       # secret-for-token exchange
+│  ├─ rateLimit.ts
+│  └─ history/                 # history API, in-memory store, Azure Table store
 └─ src/
-   ├─ main.tsx, App.tsx
+   ├─ main.tsx, App.tsx, app.css
    ├─ assets/brand/            # LOGO LIVES HERE — replace these files only
-   │  ├─ logo-mark.svg         # the ح symbol
-   │  ├─ logo-full-en.svg, logo-full-ar.svg, logo-full-bilingual.svg
-   │  └─ README.md             # how to swap in the official logo
    ├─ theme/                   # colour tokens, fonts, global styles
+   ├─ components/              # Logo, Header, ErrorBoundary
    ├─ scene/                   # 3D ribbon, particle waves, static fallback
-   ├─ chat/                    # message list, composer, thinking state, cards, tables
+   ├─ chat/                    # screen, message list, composer, tables, cards, state
    ├─ transport/               # AgentTransport, MockTransport, DirectLineTransport
-   ├─ auth/                    # MSAL setup, token exchange
-   ├─ i18n/                    # en.json, ar.json, direction handling
+   ├─ auth/                    # sign-in client, sign-in screen, return page script
+   ├─ history/                 # history panel and browser/server clients
+   ├─ i18n/                    # English and Arabic strings, direction handling
    └─ config/                  # loads /api/config
 ```
 
@@ -83,6 +89,7 @@ None. During development the mock agent returns scripted answers covering every 
 | F5 | Start a new conversation; recover cleanly from a dropped connection or expired token. |
 | F6 | Sign in with a company account once; no second prompt inside the chat. |
 | F7 | Works with the mock agent with zero configuration. |
+| F8 | Past conversations are saved; the user can reopen, continue and delete them. |
 
 ### Visual
 
@@ -90,7 +97,7 @@ None. During development the mock agent returns scripted answers covering every 
 |---|---|
 | V1 | Opening scene: off-white to navy split, 3D burgundy ribbon, particle wave field reacting to the cursor. |
 | V2 | First message transitions the scene into a background behind a frosted-glass chat panel. |
-| V3 | Thinking state animates the wave field and redraws the ح mark. |
+| V3 | Thinking state speeds up the ribbon and waves and shows the ح mark with a spinning ring. |
 | V4 | Static fallback when WebGL is unavailable or the user prefers reduced motion. |
 | V5 | Usable from 360px phone width to large desktop. |
 
@@ -119,24 +126,31 @@ None. During development the mock agent returns scripted answers covering every 
 | `scene` | 3D scene and its transitions; detects WebGL and reduced-motion. | three.js via react-three-fiber. |
 | `i18n` | Strings for `en` and `ar`, sets `dir` and `lang` on the page. | |
 | `theme` | Colour tokens, type scale, fonts (bundled, not loaded from a CDN). | |
-| `server` | Static hosting, `/api/config`, `/api/directline/token`, security headers, health check. | Express. |
+| `history` | History panel; saves finished conversations to the browser or to the server. | Reopened conversations start a fresh agent conversation. |
+| `server` | Static hosting, settings, token exchange, token validation, history API, security headers, rate limits, health check. | Express. |
 
 ## 7. Environment & Configuration
 
-All settings live in App Service **Environment variables** in production and in a local `.env` file in development. Only one of them is a secret.
+All settings live in App Service **Environment variables** in production and in a local `.env` file in development. `.env.example` explains each one. Only `DIRECTLINE_SECRET` is a secret. The server refuses to start, naming the problem, if settings are inconsistent.
 
-| Setting | Secret? | Purpose | Default |
-|---|---|---|---|
-| `AGENT_TRANSPORT` | No | `mock` or `directline` | `mock` |
-| `DIRECTLINE_TOKEN_ENDPOINT` | No | Copilot Studio token endpoint (Channels > Mobile app) | empty |
-| `DIRECTLINE_SECRET` | **Yes** | Only if "Require secured access" is on | empty |
-| `AUTH_ENABLED` | No | Turns sign-in on | `false` |
-| `ENTRA_TENANT_ID` | No | Company tenant ID | empty |
-| `ENTRA_CANVAS_CLIENT_ID` | No | Client ID of the new "canvas" app registration | empty |
-| `ENTRA_TOKEN_EXCHANGE_SCOPE` | No | `api://<auth-app-id>/<scope>` | empty |
-| `DEFAULT_LANGUAGE` | No | `en` or `ar` | `en` |
+| Setting | Purpose | Default |
+|---|---|---|
+| `AGENT_TRANSPORT` | `mock` or `directline` | `mock` |
+| `DIRECTLINE_TOKEN_ENDPOINT` | Copilot Studio token endpoint | empty |
+| `DIRECTLINE_SECRET` | **Secret.** Only if "Require secured access" is on | empty |
+| `DIRECTLINE_DOMAIN` | Direct Line address used with the secret | global service |
+| `AGENT_GREETING` | Agent greets on page load | `false` |
+| `AUTH_ENABLED` | Turns sign-in on | `false` |
+| `ENTRA_TENANT_ID` | Company tenant ID | empty |
+| `ENTRA_CANVAS_CLIENT_ID` | Client ID of the "Hakeem Canvas" app registration | empty |
+| `ENTRA_TOKEN_EXCHANGE_SCOPE` | `api://<agent-app-id>/<scope>` | empty |
+| `DEFAULT_LANGUAGE` | `en` or `ar` | `en` |
+| `HISTORY_STORE` | `off`, `browser` or `azure-table` | `browser` |
+| `HISTORY_RETENTION_DAYS` | Days to keep conversations | `90` |
+| `HISTORY_TABLE_ENDPOINT` | Table Storage address (azure-table only) | empty |
+| `HISTORY_TABLE_NAME` | Table name (azure-table only) | `hakeemhistory` |
 
-Runtime: Node.js LTS on Azure App Service (Linux), deployed as a zip from Azure DevOps. No containers.
+Runtime: Node.js 22 or newer on Azure App Service (Linux), deployed as a zip from Azure DevOps. No containers. Start command: `node dist/server/index.js`.
 
 ## 8. Known Constraints & Limitations
 
@@ -146,6 +160,8 @@ Runtime: Node.js LTS on Azure App Service (Linux), deployed as a zip from Azure 
 - Docker is not available. Everything deploys as plain files.
 - The company network may block CDNs, so fonts and libraries are bundled into the build.
 - The Direct Line secret must never be committed or sent to the browser.
+- A reopened saved conversation starts a fresh conversation with the agent, so the agent does not remember the earlier messages.
+- Rate limits are counted per App Service instance, not across instances.
 
 ## 9. Assumptions
 
@@ -155,12 +171,11 @@ Runtime: Node.js LTS on Azure App Service (Linux), deployed as a zip from Azure 
 | A2 | App Service runs Linux with a built-in Node runtime. | Windows needs a small `web.config`; pipeline task changes. |
 | A3 | Hakeem's manual authentication uses "Microsoft Entra ID V2" and an app registration already exists for it. | Sign-in steps change. |
 | A4 | Users are internal employees on modern Edge or Chrome. | Wider browser testing needed. |
-| A5 | No chat history needs to be stored by this site. | Needs a database and a privacy review. |
+| A5 | Superseded by D11: chat history is stored. | — |
 
 ## 10. Out of Scope
 
 - Changes to the Hakeem agent, its Power Automate flows, or its child agents.
-- Saved conversation history across sessions.
 - File upload, voice input, live-agent handoff.
 - Usage analytics.
 - Creating Azure resources (they already exist).
@@ -176,18 +191,20 @@ Runtime: Node.js LTS on Azure App Service (Linux), deployed as a zip from Azure 
 | Resilience | Token expiry, network drop and agent error each show a clear message and recover. |
 | Fallback | With WebGL off or reduced motion on, the static version loads. |
 | Security | No secret in the repo or the browser bundle; markdown from the agent cannot run scripts. |
-| Quality | Type check, lint, unit tests and a production build all pass in the pipeline. |
+| Quality | Type check, lint, unit tests, dependency audit and a production build all pass in the pipeline. |
 
 ## 12. Checklist (build order)
 
 - [x] 0. Planning documents
-- [x] 1. Project scaffold: Vite + React + TypeScript, Node server, config loading, lint and tests
-- [ ] 2. Brand foundation: colour tokens, fonts, redrawn logo
-- [ ] 3. 3D opening scene and static fallback
-- [ ] 4. Chat interface on the mock agent
-- [ ] 5. English / Arabic toggle with right-to-left layout
-- [ ] 6. Direct Line transport and token endpoint
-- [ ] 7. Sign-in and silent token exchange
-- [ ] 8. Azure DevOps pipeline and App Service settings
-- [ ] 9. Hardening and `PLUG_IN_GUIDE.md`
-- [ ] 10. Saved chat history (added later, see D11 in `DECISION_TRACKER.md`)
+- [x] 1. Project scaffold
+- [x] 2. Brand foundation: colour tokens, fonts, redrawn logo
+- [x] 3. 3D opening scene and static fallback
+- [x] 4. Chat interface on the mock agent
+- [x] 5. English / Arabic toggle with right-to-left layout
+- [x] 6. Direct Line transport and token endpoint
+- [x] 7. Sign-in and silent token exchange
+- [x] 8. Azure DevOps pipeline
+- [x] 9. Hardening and `PLUG_IN_GUIDE.md`
+- [x] 10. Saved chat history
+
+Remaining work happens in the company environment and is described in `PLUG_IN_GUIDE.md`.
