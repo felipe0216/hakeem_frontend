@@ -8,7 +8,7 @@ const staticDir = path.resolve(here, '../client');
 
 try {
   const config = loadConfig();
-  const app = createApp(config, staticDir);
+  const app = createApp(config, { staticDir });
   app.listen(config.port, () => {
     console.log(
       `Hakeem server listening on port ${config.port} (agent: ${config.public.agentTransport}, sign-in: ${config.public.auth.enabled ? 'on' : 'off'})`,

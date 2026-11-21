@@ -69,11 +69,21 @@ export function useChat({ createTransport, language }: UseChatOptions) {
     });
   }, []);
 
+  const submitCard = useCallback((data: unknown) => {
+    const transport = transportRef.current;
+    if (!transport) return;
+    dispatch({ type: 'card-submitted' });
+    transport.submitCard(data).catch((error: unknown) => {
+      console.error('Could not submit the card', error);
+      dispatch({ type: 'send-failed', id: `card-${Date.now()}` });
+    });
+  }, []);
+
   /** Ends the current conversation and opens a fresh one. */
   const restart = useCallback(() => {
     dispatch({ type: 'reset' });
     setSession((value) => value + 1);
   }, []);
 
-  return { ...state, send, restart, dispatch };
+  return { ...state, send, submitCard, restart, dispatch };
 }

@@ -20,6 +20,11 @@ const schema = z
     AGENT_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(['mock', 'directline']).default('mock')),
     DIRECTLINE_TOKEN_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
     DIRECTLINE_SECRET: optionalString,
+    DIRECTLINE_DOMAIN: z.preprocess(
+      emptyToUndefined,
+      z.url().default('https://directline.botframework.com/v3/directline'),
+    ),
+    AGENT_GREETING: booleanFlag,
     AUTH_ENABLED: booleanFlag,
     ENTRA_TENANT_ID: optionalString,
     ENTRA_CANVAS_CLIENT_ID: optionalString,
@@ -60,6 +65,8 @@ export interface ServerConfig {
   port: number;
   /** Secret. Stays on the server. */
   directLineSecret: string | null;
+  /** Direct Line base URL used when the server issues tokens. */
+  directLineDomain: string;
   public: PublicConfig;
 }
 
@@ -78,10 +85,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return {
     port: value.PORT,
     directLineSecret: value.DIRECTLINE_SECRET ?? null,
+    directLineDomain: value.DIRECTLINE_DOMAIN.replace(/\/+$/, ''),
     public: {
       agentTransport: value.AGENT_TRANSPORT,
       directLineTokenEndpoint: value.DIRECTLINE_TOKEN_ENDPOINT ?? null,
       directLineTokenViaServer: Boolean(value.DIRECTLINE_SECRET),
+      agentGreeting: value.AGENT_GREETING,
       auth: {
         enabled: value.AUTH_ENABLED,
         tenantId: value.ENTRA_TENANT_ID ?? null,

@@ -19,6 +19,8 @@ export interface ChatState {
   status: ConnectionStatus;
   /** Waiting for the agent and nothing has streamed yet. */
   thinking: boolean;
+  /** Progress note from the agent, shown while thinking. */
+  thinkingLabel?: string;
 }
 
 export const initialChatState: ChatState = { messages: [], status: 'idle', thinking: false };
@@ -27,6 +29,7 @@ export type ChatAction =
   | { type: 'agent-event'; event: AgentEvent }
   | { type: 'user-message'; id: string; text: string }
   | { type: 'send-failed'; id: string }
+  | { type: 'card-submitted' }
   | { type: 'timeout' }
   | { type: 'load'; messages: ChatMessage[] }
   | { type: 'reset' };
@@ -58,10 +61,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case 'load':
       return { ...state, messages: action.messages, thinking: false };
 
+    case 'card-submitted':
+      return { ...state, thinking: true, thinkingLabel: undefined };
+
     case 'user-message':
       return {
         ...state,
         thinking: true,
+        thinkingLabel: undefined,
         messages: [
           ...clearSuggestions(state.messages),
           { ...blank(action.id, 'user'), text: action.text },
@@ -98,7 +105,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         case 'typing':
           // Ignore typing that arrives while a reply is already streaming.
           if (state.messages.some((message) => message.streaming)) return state;
-          return { ...state, thinking: true };
+          return { ...state, thinking: true, thinkingLabel: event.label ?? state.thinkingLabel };
         case 'stream':
           return {
             ...state,

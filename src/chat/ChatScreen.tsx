@@ -75,7 +75,14 @@ export function ChatScreen({ config }: { config: PublicConfig }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: EASE }}
             >
-              <MessageList messages={chat.messages} thinking={chat.thinking} onSuggestion={onSend} />
+              <MessageList
+                messages={chat.messages}
+                thinking={chat.thinking}
+                thinkingLabel={chat.thinkingLabel}
+                busy={busy || !canSend}
+                onSuggestion={onSend}
+                onCardSubmit={chat.submitCard}
+              />
               <div className="chat-dock">
                 <Composer onSend={onSend} disabled={!canSend || busy} tone="dark" autoFocus />
                 <p className="disclaimer">{t('disclaimer')}</p>

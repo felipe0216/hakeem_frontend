@@ -27,8 +27,8 @@ export type ConnectionStatus =
 
 export type AgentEvent =
   | { type: 'status'; status: ConnectionStatus }
-  /** The agent is working on a reply. */
-  | { type: 'typing' }
+  /** The agent is working on a reply. `label` is an optional progress note from the agent. */
+  | { type: 'typing'; label?: string }
   /** Partial reply. `text` is everything received so far for message `id`. */
   | { type: 'stream'; id: string; text: string }
   | { type: 'message'; message: AgentMessage }
@@ -47,6 +47,8 @@ export interface AgentTransport {
   connect(): Promise<void>;
   /** Sends a user message. Rejects if it could not be delivered. */
   send(text: string): Promise<void>;
+  /** Sends the data from a submitted Adaptive Card. */
+  submitCard(data: unknown): Promise<void>;
   /** Language to tag outgoing messages with. */
   setLanguage(language: Language): void;
   subscribe(listener: AgentListener): () => void;

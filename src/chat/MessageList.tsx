@@ -6,13 +6,24 @@ import { ThinkingIndicator } from './ThinkingIndicator';
 interface MessageListProps {
   messages: ChatMessage[];
   thinking: boolean;
+  thinkingLabel?: string;
+  /** True while the agent is replying; suggestion chips and cards are inactive. */
+  busy: boolean;
   onSuggestion: (text: string) => void;
+  onCardSubmit: (data: unknown) => void;
 }
 
 /** How close to the bottom counts as "following the conversation". */
 const FOLLOW_THRESHOLD_PX = 120;
 
-export function MessageList({ messages, thinking, onSuggestion }: MessageListProps) {
+export function MessageList({
+  messages,
+  thinking,
+  thinkingLabel,
+  busy,
+  onSuggestion,
+  onCardSubmit,
+}: MessageListProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const last = messages.at(-1);
@@ -42,9 +53,15 @@ export function MessageList({ messages, thinking, onSuggestion }: MessageListPro
     >
       <div className="message-column">
         {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} onSuggestion={onSuggestion} />
+          <MessageBubble
+            key={message.id}
+            message={message}
+            busy={busy}
+            onSuggestion={onSuggestion}
+            onCardSubmit={onCardSubmit}
+          />
         ))}
-        {thinking && <ThinkingIndicator />}
+        {thinking && <ThinkingIndicator label={thinkingLabel} />}
       </div>
     </div>
   );

@@ -2,12 +2,15 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Logo } from '../components/Logo';
 import { useI18n } from '../i18n/I18nProvider';
+import { AdaptiveCardView } from './AdaptiveCardView';
 import type { ChatMessage } from './chatState';
 import { Markdown } from './Markdown';
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  busy: boolean;
   onSuggestion: (text: string) => void;
+  onCardSubmit: (data: unknown) => void;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -40,7 +43,7 @@ function safeHttpUrl(url: string | undefined): string | undefined {
   }
 }
 
-export function MessageBubble({ message, onSuggestion }: MessageBubbleProps) {
+export function MessageBubble({ message, busy, onSuggestion, onCardSubmit }: MessageBubbleProps) {
   const { t } = useI18n();
 
   if (message.role === 'notice') {
@@ -96,9 +99,15 @@ export function MessageBubble({ message, onSuggestion }: MessageBubbleProps) {
       </span>
       <div className="agent-body">
         <span className="visually-hidden">{t('appName')}: </span>
-        <div className="agent-text" dir="auto" data-streaming={message.streaming || undefined}>
-          <Markdown text={message.text} />
-        </div>
+        {message.text && (
+          <div className="agent-text" dir="auto" data-streaming={message.streaming || undefined}>
+            <Markdown text={message.text} />
+          </div>
+        )}
+
+        {message.cards.map((card, index) => (
+          <AdaptiveCardView key={index} card={card} onSubmit={onCardSubmit} disabled={busy} />
+        ))}
 
         {message.citations.length > 0 && (
           <div className="citations">
@@ -133,7 +142,7 @@ export function MessageBubble({ message, onSuggestion }: MessageBubbleProps) {
           </div>
         )}
 
-        {!message.streaming && (
+        {!message.streaming && message.text && (
           <div className="message-actions">
             <CopyButton text={message.text} />
           </div>
@@ -146,6 +155,7 @@ export function MessageBubble({ message, onSuggestion }: MessageBubbleProps) {
                 key={action}
                 type="button"
                 className="chip"
+                disabled={busy}
                 onClick={() => onSuggestion(action)}
               >
                 {action}

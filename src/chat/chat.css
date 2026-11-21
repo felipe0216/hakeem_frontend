@@ -893,3 +893,41 @@
     transform: none;
   }
 }
+
+/* ---------- Adaptive Cards ---------- */
+
+.adaptive-card {
+  margin-block: 0 0.85em;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: rgb(0 0 0 / 0.22);
+}
+
+.adaptive-card[data-inactive] {
+  opacity: 0.6;
+}
+
+.adaptive-card .ac-pushButton {
+  min-block-size: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgb(194 39 79 / 0.6);
+  background: var(--burgundy);
+  color: var(--white);
+}
+
+.adaptive-card .ac-input {
+  inline-size: 100%;
+  min-block-size: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: rgb(0 0 0 / 0.3);
+  color: var(--text-on-dark);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -48,6 +48,10 @@ export class MockTransport implements AgentTransport {
     void this.reply(id, scenario);
   }
 
+  async submitCard(): Promise<void> {
+    await this.send('');
+  }
+
   end(): void {
     if (this.ended) return;
     this.ended = true;

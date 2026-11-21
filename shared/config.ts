@@ -5,6 +5,8 @@ export interface PublicConfig {
   directLineTokenEndpoint: string | null;
   /** True when the server holds a Direct Line secret and issues tokens itself. */
   directLineTokenViaServer: boolean;
+  /** When true, the agent's greeting topic runs as soon as a conversation opens. */
+  agentGreeting: boolean;
   auth: {
     enabled: boolean;
     tenantId: string | null;

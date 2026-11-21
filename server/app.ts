@@ -3,6 +3,14 @@ import path from 'node:path';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { ServerConfig } from './config.js';
+import { TokenIssueError, directLineUserId, issueDirectLineToken } from './directLineToken.js';
+import { rateLimit } from './rateLimit.js';
+
+export interface AppDependencies {
+  /** Folder with the built web app. Omitted in tests and in development. */
+  staticDir?: string;
+  fetchImpl?: typeof fetch;
+}
 
 /** Hosts the browser must reach besides this server. */
 function connectSources(config: ServerConfig): string[] {
@@ -19,7 +27,18 @@ function connectSources(config: ServerConfig): string[] {
   return sources;
 }
 
-export function createApp(config: ServerConfig, staticDir?: string): Express {
+/** Browsers label requests with where they came from; reject ones from other sites. */
+const sameOriginOnly: express.RequestHandler = (req, res, next) => {
+  const site = req.get('Sec-Fetch-Site');
+  if (site && site !== 'same-origin' && site !== 'none') {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+  next();
+};
+
+export function createApp(config: ServerConfig, dependencies: AppDependencies = {}): Express {
+  const { staticDir, fetchImpl } = dependencies;
   const app = express();
   app.disable('x-powered-by');
   // App Service terminates TLS in front of the app.
@@ -54,6 +73,26 @@ export function createApp(config: ServerConfig, staticDir?: string): Express {
     res.json(config.public);
   });
 
+  app.post(
+    '/api/directline/token',
+    sameOriginOnly,
+    rateLimit({ windowMs: 60_000, max: 20 }),
+    async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      if (config.public.agentTransport !== 'directline' || !config.directLineSecret) {
+        res.status(404).json({ error: 'Not found' });
+        return;
+      }
+      try {
+        res.json(await issueDirectLineToken(config, directLineUserId(), fetchImpl));
+      } catch (error) {
+        if (!(error instanceof TokenIssueError)) throw error;
+        console.error(`Direct Line token request failed: ${error.message}`);
+        res.status(502).json({ error: 'The agent could not be reached' });
+      }
+    },
+  );
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
@@ -71,6 +110,13 @@ export function createApp(config: ServerConfig, staticDir?: string): Express {
       res.sendFile(path.join(staticDir, 'index.html'));
     });
   }
+
+  app.use(
+    (error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      console.error('Unhandled server error', error);
+      if (!res.headersSent) res.status(500).json({ error: 'Internal error' });
+    },
+  );
 
   return app;
 }
