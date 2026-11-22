@@ -102,6 +102,7 @@
 }
 
 .demo-badge {
+  white-space: nowrap;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px dashed rgb(255 255 255 / 0.4);
@@ -153,5 +154,70 @@
   .pill-button.language-toggle,
   .status-banner .pill-button {
     padding: 0 14px;
+  }
+}
+
+/* The narrowest phones: keep the header's buttons on one row. */
+@media (max-width: 400px) {
+  .header-actions {
+    gap: 6px;
+  }
+  .demo-badge {
+    padding-inline: 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0;
+  }
+  .pill-button.language-toggle {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 350px) {
+  .demo-badge {
+    display: none;
+  }
+}
+
+/* With no room for the big logo on a very short window, the small one in the header stands in. */
+@media (max-height: 520px) {
+  .app-header[data-mode='hero'] .brand {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .app-header {
+    min-block-size: 56px;
+    padding-block: 8px;
+  }
+}
+
+/* ---------- Large monitors ---------- */
+
+/*
+ * On big screens the interface is enlarged as a whole, so it does not look like a
+ * laptop layout marooned in the corner of the display. The 3D scene is not affected.
+ */
+.app-header,
+.app-main,
+.status-banner,
+.history-drawer {
+  zoom: var(--ui-zoom, 1);
+}
+
+@media (min-width: 1800px) and (min-height: 950px) {
+  :root {
+    --ui-zoom: 1.12;
+  }
+}
+
+@media (min-width: 2300px) and (min-height: 1250px) {
+  :root {
+    --ui-zoom: 1.35;
+  }
+}
+
+@media (min-width: 3200px) and (min-height: 1700px) {
+  :root {
+    --ui-zoom: 1.75;
   }
 }

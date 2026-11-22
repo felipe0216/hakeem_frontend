@@ -193,7 +193,7 @@
 .composer {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   padding: 8px;
   padding-inline-start: 20px;
@@ -227,13 +227,20 @@
 .composer textarea {
   flex: 1;
   min-inline-size: 0;
+  /* One line of text plus padding: the same height as the send button. */
+  box-sizing: border-box;
+  block-size: 44px;
+  min-block-size: 44px;
+  max-block-size: 168px;
+  margin: 0;
+  padding: 10px 0;
   resize: none;
   border: 0;
   outline: 0;
   background: transparent;
-  padding: 10px 0;
-  line-height: 1.5;
-  max-block-size: 168px;
+  line-height: 24px;
+  overflow-y: hidden;
+  vertical-align: top;
 }
 
 .composer textarea::placeholder {
@@ -257,6 +264,7 @@
   flex: none;
   inline-size: 44px;
   block-size: 44px;
+  align-self: flex-end;
   display: grid;
   place-items: center;
   border: 0;
@@ -959,6 +967,31 @@
 .chip:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* ---------- Very short windows (a phone held sideways) ---------- */
+
+/* Keep the essentials at full size instead of shrinking everything: headline, input, one row of cards. */
+@media (max-height: 520px) {
+  .hero-logo,
+  .hero-body {
+    display: none;
+  }
+  .hero {
+    inline-size: min(760px, 100%);
+  }
+  .suggestions {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block-end: 4px;
+  }
+  .suggestions li {
+    flex: 0 0 42%;
+    scroll-snap-align: start;
+  }
 }
 
 /* ---------- Touch screens ---------- */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { MAX_MESSAGE_LENGTH } from './useChat';
 
@@ -18,11 +18,23 @@ export function Composer({ onSend, disabled, tone, autoFocus }: ComposerProps) {
   const [value, setValue] = useState('');
   const textarea = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
+  // Grow with the text, up to a limit. The one-line height comes from CSS (min-block-size),
+  // so the bar is laid out correctly even before this runs or if measuring is not possible.
+  useLayoutEffect(() => {
     const node = textarea.current;
     if (!node) return;
-    node.style.height = 'auto';
-    node.style.height = `${Math.min(node.scrollHeight, MAX_HEIGHT_PX)}px`;
+    const resize = () => {
+      node.style.height = '';
+      const needed = node.scrollHeight;
+      // scrollHeight is 0 while the element is not laid out (hidden tab, mid-transition).
+      if (needed > node.clientHeight + 1) {
+        node.style.height = `${Math.min(needed, MAX_HEIGHT_PX)}px`;
+      }
+      node.style.overflowY = needed > MAX_HEIGHT_PX ? 'auto' : 'hidden';
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
   }, [value]);
 
   useEffect(() => {
