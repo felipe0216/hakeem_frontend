@@ -101,11 +101,11 @@
 
 .suggestions {
   list-style: none;
-  margin: clamp(8px, 1.8dvh, 16px) 0 0;
+  margin: clamp(10px, 2.2dvh, 18px) 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
   animation: none;
   perspective: 900px;
 }
@@ -124,14 +124,14 @@
   block-size: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: clamp(8px, 1.6dvh, 14px) 16px;
+  gap: 2px;
+  padding: clamp(7px, 1.3dvh, 10px) 14px;
   text-align: start;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   border: 1px solid rgb(0 20 41 / 0.1);
   background: rgb(255 255 255 / 0.93);
   color: var(--text-on-light);
-  box-shadow: 0 6px 20px rgb(0 20 41 / 0.08);
+  box-shadow: 0 3px 12px rgb(0 20 41 / 0.06);
   backdrop-filter: blur(10px);
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
   transition:
@@ -170,7 +170,7 @@
 }
 
 .suggestion-title {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -179,12 +179,13 @@
 
 :root[lang='ar'] .suggestion-title {
   letter-spacing: 0;
-  font-size: 0.85rem;
+  font-size: 0.76rem;
 }
 
 .suggestion-body {
-  font-size: 0.92rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-on-light-muted);
 }
 
 /* ---------- Composer ---------- */
@@ -958,4 +959,20 @@
 .chip:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* ---------- Touch screens ---------- */
+
+/* Fingers need larger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  .segmented button,
+  .ghost-button {
+    min-block-size: 40px;
+  }
+  .ghost-button {
+    padding-inline: 14px;
+  }
+  .chip {
+    min-block-size: 44px;
+  }
 }
