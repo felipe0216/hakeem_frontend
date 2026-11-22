@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicConfig } from '../../shared/config';
 import type { Session } from '../auth/AuthGate';
 import { Header } from '../components/Header';
-import { Logo } from '../components/Logo';
 import {
   createHistoryClient,
   fromSavedMessages,
@@ -16,8 +15,8 @@ import { SceneLayer } from '../scene/SceneLayer';
 import { createTransport } from '../transport/createTransport';
 import './chat.css';
 import { Composer } from './Composer';
+import { Hero } from './Hero';
 import { MessageList } from './MessageList';
-import { Suggestions } from './Suggestions';
 import { useChat } from './useChat';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -163,26 +162,7 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
       <main className="app-main">
         <AnimatePresence mode="wait" initial={false}>
           {mode === 'hero' ? (
-            <motion.section
-              key="hero"
-              className="hero"
-              exit={{ opacity: 0, y: -24, filter: 'blur(6px)' }}
-              transition={{ duration: 0.45, ease: EASE }}
-            >
-              <div className="hero-logo">
-                <Logo variant="lockup" height={150} />
-              </div>
-              <h1 className="hero-title">
-                <span>{t('heroTitleLine1')}</span>
-                <span>{t('heroTitleLine2')}</span>
-              </h1>
-              <span className="hero-rule" aria-hidden />
-              <p className="hero-body">{t('heroBody')}</p>
-              <div className="hero-composer">
-                <Composer onSend={onSend} disabled={!canSend} tone="light" autoFocus />
-              </div>
-              <Suggestions onPick={onSend} disabled={!canSend} />
-            </motion.section>
+            <Hero key="hero" onSend={onSend} disabled={!canSend} />
           ) : (
             <motion.section
               key="chat"
