@@ -21,14 +21,14 @@ holds the files       builds and       runs the website
                       tests them
 ```
 
-| Word | What it means |
-|---|---|
-| **Repository** ("repo") | A folder of project files with a full history of changes. |
-| **Commit** | Saving a change into the repository. |
-| **Pipeline** | An automatic recipe that builds the project, tests it and sends it to Azure. The recipe is the file `azure-pipelines.yml`. |
-| **App Service** | The Azure service that runs the website. |
-| **Service connection** | The permission slip that lets Azure DevOps deploy into your Azure subscription. |
-| **Environment variables** | Settings stored on the App Service, such as which agent to talk to. |
+| Word                      | What it means                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Repository** ("repo")   | A folder of project files with a full history of changes.                                                                  |
+| **Commit**                | Saving a change into the repository.                                                                                       |
+| **Pipeline**              | An automatic recipe that builds the project, tests it and sends it to Azure. The recipe is the file `azure-pipelines.yml`. |
+| **App Service**           | The Azure service that runs the website.                                                                                   |
+| **Service connection**    | The permission slip that lets Azure DevOps deploy into your Azure subscription.                                            |
+| **Environment variables** | Settings stored on the App Service, such as which agent to talk to.                                                        |
 
 You do not need to install anything on your computer. Everything is done in a web browser.
 
@@ -38,13 +38,13 @@ You do not need to install anything on your computer. Everything is done in a we
 
 Have these ready:
 
-| # | You need | How to check |
-|---|---|---|
-| 1 | Access to your **Azure DevOps** project | You can open `https://dev.azure.com/<your-organisation>` and see the project. |
-| 2 | Access to the **App Service** in the Azure portal | You can open `https://portal.azure.com`, search for the App Service by name and open it. |
-| 3 | The App Service **name** | It is the first part of its address: `<name>.azurewebsites.net`. |
-| 4 | Permission to create pipelines and service connections | If a step below says you lack permission, ask your Azure DevOps administrator. |
-| 5 | The project code | In GitHub at `felipe0216/hakeem_frontend`, or the zip file. |
+| #   | You need                                               | How to check                                                                             |
+| --- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 1   | Access to your **Azure DevOps** project                | You can open `https://dev.azure.com/<your-organisation>` and see the project.            |
+| 2   | Access to the **App Service** in the Azure portal      | You can open `https://portal.azure.com`, search for the App Service by name and open it. |
+| 3   | The App Service **name**                               | It is the first part of its address: `<name>.azurewebsites.net`.                         |
+| 4   | Permission to create pipelines and service connections | If a step below says you lack permission, ask your Azure DevOps administrator.           |
+| 5   | The project code                                       | In GitHub at `felipe0216/hakeem_frontend`, or the zip file.                              |
 
 Write the App Service name down. You will type it in Step 4.
 
@@ -59,11 +59,11 @@ You are copying the project from GitHub into your company's Azure DevOps.
 3. At the top of the page, select the repository name (a dropdown), then **Import repository**.
 4. Fill in:
 
-   | Field | Value |
-   |---|---|
-   | Repository type | Git |
-   | Clone URL | `https://github.com/felipe0216/hakeem_frontend.git` |
-   | Name | `hakeem_frontend` |
+   | Field           | Value                                               |
+   | --------------- | --------------------------------------------------- |
+   | Repository type | Git                                                 |
+   | Clone URL       | `https://github.com/felipe0216/hakeem_frontend.git` |
+   | Name            | `hakeem_frontend`                                   |
 
 5. If the GitHub repository is private, tick **Requires Authentication** and enter your GitHub username and a GitHub personal access token as the password.
 
@@ -89,17 +89,17 @@ The site needs a Linux App Service that runs Node.js.
 3. In the left menu, open **Settings > Configuration**, then the **Stack settings** tab (in some portals this is under **General settings**).
 4. Set:
 
-   | Setting | Value |
-   |---|---|
-   | Stack | Node |
+   | Setting       | Value                  |
+   | ------------- | ---------------------- |
+   | Stack         | Node                   |
    | Major version | Node 22 LTS (or newer) |
 
 5. On the **General settings** tab, set:
 
-   | Setting | Value |
-   |---|---|
-   | HTTPS Only | On |
-   | Always on | On (if your pricing tier offers it) |
+   | Setting    | Value                               |
+   | ---------- | ----------------------------------- |
+   | HTTPS Only | On                                  |
+   | Always on  | On (if your pricing tier offers it) |
 
 6. Select **Save** at the top, and confirm the restart.
 7. In the left menu, open **Monitoring > Health check**. Turn it on, enter the path `/api/health`, and save.
@@ -119,12 +119,12 @@ This gives Azure DevOps permission to deploy to your App Service. If your team a
 5. Choose **Workload identity federation (automatic)**. This is the recommended option and needs no passwords.
 6. Fill in:
 
-   | Field | Value |
-   |---|---|
-   | Scope level | Subscription |
-   | Subscription | The subscription that holds your App Service |
-   | Resource group | The resource group that holds your App Service |
-   | Service connection name | `hakeem-azure` (or any name you like) |
+   | Field                   | Value                                          |
+   | ----------------------- | ---------------------------------------------- |
+   | Scope level             | Subscription                                   |
+   | Subscription            | The subscription that holds your App Service   |
+   | Resource group          | The resource group that holds your App Service |
+   | Service connection name | `hakeem-azure` (or any name you like)          |
 
 7. Leave **Grant access permission to all pipelines** unticked, and select **Save**.
 
@@ -149,10 +149,10 @@ The pipeline file has two placeholder values. You replace them with your own.
 
 4. Replace the text inside the quotes:
 
-   | Line | New value | Example |
-   |---|---|---|
-   | `azureServiceConnection` | The service connection name from Step 3 | `'hakeem-azure'` |
-   | `webAppName` | Your App Service name from "Before you start" | `'hakeem-prod'` |
+   | Line                     | New value                                     | Example          |
+   | ------------------------ | --------------------------------------------- | ---------------- |
+   | `azureServiceConnection` | The service connection name from Step 3       | `'hakeem-azure'` |
+   | `webAppName`             | Your App Service name from "Before you start" | `'hakeem-prod'`  |
 
    Keep the quotes and the spaces at the start of each line exactly as they are. This file is sensitive to spacing.
 
@@ -179,10 +179,10 @@ The pipeline file has two placeholder values. You replace them with your own.
 
 The run has two stages. Select the run to watch it.
 
-| Stage | What it does | Typical time |
-|---|---|---|
-| **Build and test** | Downloads dependencies, checks the code, runs 84 tests, builds the site, packages it | 3 to 5 minutes |
-| **Deploy to App Service** | Sends the package to Azure and starts it | 1 to 3 minutes |
+| Stage                     | What it does                                                                         | Typical time   |
+| ------------------------- | ------------------------------------------------------------------------------------ | -------------- |
+| **Build and test**        | Downloads dependencies, checks the code, runs 84 tests, builds the site, packages it | 3 to 5 minutes |
+| **Deploy to App Service** | Sends the package to Azure and starts it                                             | 1 to 3 minutes |
 
 The **first time only**, the Deploy stage pauses and shows a message such as "This pipeline needs permission to access a resource".
 
@@ -203,14 +203,14 @@ The stage then continues by itself.
 
 2. Run through this list:
 
-   | Check | Expected |
-   |---|---|
-   | The opening screen appears | Logo, "Your knowledge, one conversation away", and an animated red ribbon |
-   | A **Demo mode** badge is at the top | Yes |
-   | Select a suggested question | An answer types itself out |
-   | Ask about "sales" | A table appears, with a **Chart** button |
-   | Select **العربية** | The whole page flips to Arabic |
-   | Open `https://<your-app>.azurewebsites.net/api/health` | You see `{"status":"ok"}` |
+   | Check                                                  | Expected                                                                  |
+   | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+   | The opening screen appears                             | Logo, "Your knowledge, one conversation away", and an animated red ribbon |
+   | A **Demo mode** badge is at the top                    | Yes                                                                       |
+   | Select a suggested question                            | An answer types itself out                                                |
+   | Ask about "sales"                                      | A table appears, with a **Chart** button                                  |
+   | Select **العربية**                                     | The whole page flips to Arabic                                            |
+   | Open `https://<your-app>.azurewebsites.net/api/health` | You see `{"status":"ok"}`                                                 |
 
 If all six pass, the deployment is complete.
 
@@ -222,23 +222,23 @@ If all six pass, the deployment is complete.
 
 ### Where to look
 
-| Problem is in | Where to look |
-|---|---|
-| The pipeline | Azure DevOps > **Pipelines** > select the run > select the step with the red cross. The error is near the bottom of the log. |
-| The running site | Azure portal > your App Service > **Monitoring > Log stream**. |
+| Problem is in    | Where to look                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The pipeline     | Azure DevOps > **Pipelines** > select the run > select the step with the red cross. The error is near the bottom of the log. |
+| The running site | Azure portal > your App Service > **Monitoring > Log stream**.                                                               |
 
 ### Common problems
 
-| What you see | Likely cause | What to do |
-|---|---|---|
-| Pipeline fails immediately with "service connection ... could not be found" | The name in `azure-pipelines.yml` does not match the service connection | Repeat Step 4 and check the spelling and capital letters. |
-| Pipeline fails at **Install dependencies** with a network error | The build machine cannot reach the public package registry | Ask your Azure DevOps administrator for an Azure Artifacts feed with "npmjs" as an upstream source, and tell the developer its address. |
-| Pipeline says "No hosted parallelism has been purchased or granted" | The organisation has no free build minutes enabled | Ask your Azure DevOps administrator to enable parallel jobs or provide a self-hosted agent. |
-| Deploy stage fails with "Resource ... doesn't exist" | `webAppName` is wrong, or the service connection covers a different resource group | Check the App Service name; check Step 3's resource group. |
-| Deploy stage is stuck on "Waiting" | It is waiting for the permission from Step 6 | Select **View**, then **Permit**. |
-| Site shows "Application Error" or a blank Azure page | The app did not start | Open **Log stream**. A line starting `Invalid settings:` names the setting to fix. Also confirm the stack is Node 22 or newer (Step 2). |
-| Site loads but shows "The app could not load its settings" | The app is still starting, or it restarted | Wait a minute and select **Try again**. |
-| The red ribbon does not animate | The browser has graphics acceleration off, or "reduce motion" is on | This is expected; a still version is shown instead. |
+| What you see                                                                | Likely cause                                                                       | What to do                                                                                                                              |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Pipeline fails immediately with "service connection ... could not be found" | The name in `azure-pipelines.yml` does not match the service connection            | Repeat Step 4 and check the spelling and capital letters.                                                                               |
+| Pipeline fails at **Install dependencies** with a network error             | The build machine cannot reach the public package registry                         | Ask your Azure DevOps administrator for an Azure Artifacts feed with "npmjs" as an upstream source, and tell the developer its address. |
+| Pipeline says "No hosted parallelism has been purchased or granted"         | The organisation has no free build minutes enabled                                 | Ask your Azure DevOps administrator to enable parallel jobs or provide a self-hosted agent.                                             |
+| Deploy stage fails with "Resource ... doesn't exist"                        | `webAppName` is wrong, or the service connection covers a different resource group | Check the App Service name; check Step 3's resource group.                                                                              |
+| Deploy stage is stuck on "Waiting"                                          | It is waiting for the permission from Step 6                                       | Select **View**, then **Permit**.                                                                                                       |
+| Site shows "Application Error" or a blank Azure page                        | The app did not start                                                              | Open **Log stream**. A line starting `Invalid settings:` names the setting to fix. Also confirm the stack is Node 22 or newer (Step 2). |
+| Site loads but shows "The app could not load its settings"                  | The app is still starting, or it restarted                                         | Wait a minute and select **Try again**.                                                                                                 |
+| The red ribbon does not animate                                             | The browser has graphics acceleration off, or "reduce motion" is on                | This is expected; a still version is shown instead.                                                                                     |
 
 ---
 

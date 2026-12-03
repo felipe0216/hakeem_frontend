@@ -6,14 +6,14 @@ It runs out of the box against a **mock agent**. Connecting the real agent, sign
 
 ## Documents
 
-| File | What it is |
-|---|---|
-| `DEPLOY_GUIDE.md` | Beginner-friendly, step-by-step deployment to Azure in demo mode. **Start here.** |
-| `PLUG_IN_GUIDE.md` | Swap the logo, connect the real agent, turn on sign-in and Azure history. |
-| `PROJECT_SPEC.md` | The master plan: architecture, modules, settings, checklist. |
-| `DECISION_TRACKER.md` | Log of decisions and open questions. Overrides the spec where they differ. |
-| `.env.example` | Every setting, explained. |
-| `src/assets/brand/README.md` | How to replace the logo. |
+| File                         | What it is                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| `DEPLOY_GUIDE.md`            | Beginner-friendly, step-by-step deployment to Azure in demo mode. **Start here.** |
+| `PLUG_IN_GUIDE.md`           | Swap the logo, connect the real agent, turn on sign-in and Azure history.         |
+| `PROJECT_SPEC.md`            | The master plan: architecture, modules, settings, checklist.                      |
+| `DECISION_TRACKER.md`        | Log of decisions and open questions. Overrides the spec where they differ.        |
+| `.env.example`               | Every setting, explained.                                                         |
+| `src/assets/brand/README.md` | How to replace the logo.                                                          |
 
 ## Running it
 
@@ -29,21 +29,21 @@ npm run dev
 
 Open http://localhost:5173. With no settings it uses the mock agent ("Demo mode").
 
-In demo mode, try asking about *sales* (table and chart), a *policy* (sources), *trends* (long answer), or type *error*.
+In demo mode, try asking about _sales_ (table and chart), a _policy_ (sources), _trends_ (long answer), or type _error_.
 
 To change settings locally, copy `.env.example` to `.env` and edit it.
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the web app (port 5173) and the Node server (port 3001) with live reload. |
-| `npm run build` | Builds the web app and the server into `dist/`. |
-| `npm start` | Runs the built server, which also serves the web app. This is what Azure runs. |
-| `npm run typecheck` | Checks types. |
-| `npm run lint` | Checks code rules. |
-| `npm test` | Runs the tests. |
-| `npm run format` | Formats the code. |
+| Command             | What it does                                                                     |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`       | Starts the web app (port 5173) and the Node server (port 3001) with live reload. |
+| `npm run build`     | Builds the web app and the server into `dist/`.                                  |
+| `npm start`         | Runs the built server, which also serves the web app. This is what Azure runs.   |
+| `npm run typecheck` | Checks types.                                                                    |
+| `npm run lint`      | Checks code rules.                                                               |
+| `npm test`          | Runs the tests.                                                                  |
+| `npm run format`    | Formats the code.                                                                |
 
 ## How it fits together
 
