@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { NavTabs } from '../nav/NavTabs';
+import { NavMenuButton, NavTabs } from '../nav/NavTabs';
 import type { View } from '../nav/useView';
 import { Logo } from './Logo';
 
@@ -68,6 +68,7 @@ export function Header({ mode, nav, demo, onNewChat, extras }: HeaderProps) {
         >
           {t('switchLanguage')}
         </button>
+        {nav && <NavMenuButton view={nav.view} onNavigate={nav.onNavigate} />}
       </div>
     </header>
   );

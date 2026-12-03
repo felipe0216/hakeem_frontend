@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { answerPopulationQuestion } from './ask';
 import {
   AGE_GROUPS,
   REGIONS,
@@ -12,7 +11,7 @@ import {
   totalsByYear,
   workingAgeShare,
   type PopulationFilters,
-} from './data';
+} from './populationData';
 
 const rows = buildIllustrativeRows();
 const all: PopulationFilters = { year: 2025, region: 'all', nationality: 'all' };
@@ -86,47 +85,5 @@ describe('derived figures', () => {
       female: index === 2 ? 50 : 0,
     }));
     expect(medianAge(bands)).toBe(30);
-  });
-});
-
-describe('answerPopulationQuestion', () => {
-  const ask = (text: string, from = all) => answerPopulationQuestion(text, from, all);
-
-  it('reads a region and a year', () => {
-    expect(ask('Show the Eastern region in 2022')).toEqual({
-      year: 2022,
-      region: 'eastern',
-      nationality: 'all',
-    });
-  });
-
-  it('tells non-nationals from nationals', () => {
-    expect(ask('Non-nationals only')?.nationality).toBe('nonNational');
-    expect(ask('nationals in the south')).toMatchObject({
-      nationality: 'national',
-      region: 'southern',
-    });
-  });
-
-  it('keeps the year inside the data', () => {
-    expect(ask('what about 2040?')?.year).toBe(2025);
-    expect(ask('and 2001')?.year).toBe(2018);
-  });
-
-  it('resets', () => {
-    expect(
-      ask('Reset the filters', { year: 2020, region: 'central', nationality: 'national' }),
-    ).toEqual(all);
-  });
-
-  it('understands Arabic', () => {
-    expect(ask('اعرض المنطقة الشرقية في ٢٠٢٢')).toMatchObject({ year: 2022, region: 'eastern' });
-    expect(ask('غير المواطنين فقط')?.nationality).toBe('nonNational');
-    expect(ask('أعد ضبط عوامل التصفية', { ...all, year: 2019 })).toEqual(all);
-  });
-
-  it('returns null when nothing matches', () => {
-    expect(ask('hello there')).toBeNull();
-    expect(ask('')).toBeNull();
   });
 });

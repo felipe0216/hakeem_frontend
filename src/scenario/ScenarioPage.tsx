@@ -8,6 +8,7 @@ import {
   ChartCard,
   ExplainCard,
   ProvenanceCard,
+  SelectField,
   SliderField,
   StatTile,
   type AskResult,
@@ -16,26 +17,44 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { StringKey } from '../i18n/en';
 import { answerScenarioQuestion } from './ask';
 import {
-  DRIVERS,
   HORIZON_YEARS,
   IllustrativeScenarioModel,
-  PRESETS,
+  MODELS,
   START_YEAR,
   mainDriver,
   matchingPreset,
   sameInputs,
   type Driver,
-  type DriverKey,
+  type ModelId,
   type PresetKey,
   type ScenarioInputs,
   type ScenarioRun,
 } from './model';
 
-const DRIVER_LABEL: Record<DriverKey, StringKey> = {
+const DRIVER_LABEL: Record<string, StringKey> = {
   revenueGrowth: 'scRevenueGrowth',
+  throughputGrowth: 'scThroughputGrowth',
   capexPhasing: 'scCapexPhasing',
   opexInflation: 'scOpexInflation',
   tariff: 'scTariff',
+  leaseRate: 'scLeaseRate',
+};
+
+export const MODEL_LABEL: Record<ModelId, StringKey> = {
+  enowa: 'scModelEnowa',
+  oxagon: 'scModelOxagon',
+};
+
+/** Example questions, which name each model's own drivers. */
+const ASK_EXAMPLES: Record<ModelId, { placeholder: StringKey; examples: StringKey[] }> = {
+  enowa: {
+    placeholder: 'scAskPlaceholder',
+    examples: ['scAskExample1', 'scAskExample2', 'scAskExample3'],
+  },
+  oxagon: {
+    placeholder: 'scAskPlaceholderOxagon',
+    examples: ['scAskExampleOxagon1', 'scAskExample2', 'scAskExampleOxagon3'],
+  },
 };
 
 const PRESET_LABEL: Record<PresetKey, StringKey> = {
@@ -44,10 +63,18 @@ const PRESET_LABEL: Record<PresetKey, StringKey> = {
   stress: 'scPresetStress',
 };
 
+interface ScenarioPageProps {
+  modelId: ModelId;
+  onChangeModel: (modelId: ModelId) => void;
+}
+
 /** Adjust the model's drivers, run it, and read what changed against the base case. */
-export function ScenarioPage() {
+export function ScenarioPage({ modelId, onChangeModel }: ScenarioPageProps) {
   const { t, language } = useI18n();
-  const model = useMemo(() => new IllustrativeScenarioModel(), []);
+  const spec = MODELS[modelId];
+  const PRESETS = spec.presets;
+  const DRIVERS = spec.drivers;
+  const model = useMemo(() => new IllustrativeScenarioModel(spec), [spec]);
   const [inputs, setInputs] = useState<ScenarioInputs>(PRESETS.base);
   const [run, setRun] = useState<ScenarioRun | null>(null);
   const [running, setRunning] = useState(true);
@@ -75,7 +102,7 @@ export function ScenarioPage() {
   useEffect(() => {
     let cancelled = false;
     model
-      .run(PRESETS.base)
+      .run(spec.presets.base)
       .then((result) => {
         // Skip if the user has already started a run of their own.
         if (cancelled || latest.current !== 0) return;
@@ -86,14 +113,16 @@ export function ScenarioPage() {
     return () => {
       cancelled = true;
     };
-  }, [model]);
+  }, [model, spec]);
 
   const formatDriver = useCallback(
     (driver: Driver, value: number) => {
       if (driver.unit === 'percent') return `${formatNumber(value, language, 1)}%`;
       if (driver.unit === 'years')
         return t('scUnitYears', { value: formatNumber(value, language) });
-      return t('scUnitTariff', { value: formatNumber(value, language) });
+      return t(driver.unit === 'lease' ? 'scUnitLease' : 'scUnitTariff', {
+        value: formatNumber(value, language),
+      });
     },
     [language, t],
   );
@@ -103,8 +132,8 @@ export function ScenarioPage() {
     runModel(next);
   };
 
-  const dirty = run !== null && !sameInputs(inputs, run.inputs);
-  const preset = matchingPreset(inputs);
+  const dirty = run !== null && !sameInputs(spec, inputs, run.inputs);
+  const preset = matchingPreset(spec, inputs);
   const stale = dirty || running;
 
   // ----- Results -----
@@ -116,7 +145,7 @@ export function ScenarioPage() {
 
   const base = run?.base;
   const scenario = run?.scenario;
-  const isBase = run ? sameInputs(run.inputs, PRESETS.base) : true;
+  const isBase = run ? sameInputs(spec, run.inputs, PRESETS.base) : true;
 
   const irrNote =
     !base || !scenario || base.irr === null || scenario.irr === null
@@ -154,11 +183,11 @@ export function ScenarioPage() {
       explanation.push(t('scExplainSame'));
     } else {
       explanation.push(t('scExplainIrr', { from: percent(base.irr), to: percent(scenario.irr) }));
-      const driver = mainDriver(run.inputs);
+      const driver = mainDriver(spec, run.inputs);
       if (driver) {
         explanation.push(
           t('scExplainDriver', {
-            driver: t(DRIVER_LABEL[driver.key]).toLocaleLowerCase(language),
+            driver: t(DRIVER_LABEL[driver.key]!).toLocaleLowerCase(language),
             delta: t('scPp', { value: formatSigned(driver.irrDelta * 100, language, 1) }),
           }),
         );
@@ -182,14 +211,14 @@ export function ScenarioPage() {
     : '';
 
   const onAsk = (question: string): AskResult => {
-    const answer = answerScenarioQuestion(question, inputs);
+    const answer = answerScenarioQuestion(question, inputs, spec);
     if (!answer) return { ok: false };
     applyAndRun(answer.inputs);
     return {
       ok: true,
       changes: answer.changes.map((change) => {
         const driver = DRIVERS.find((item) => item.key === change.key)!;
-        return `${t(DRIVER_LABEL[change.key])}: ${formatDriver(driver, change.from)} → ${formatDriver(driver, change.to)}`;
+        return `${t(DRIVER_LABEL[change.key]!)}: ${formatDriver(driver, change.from)} → ${formatDriver(driver, change.to)}`;
       }),
     };
   };
@@ -202,14 +231,19 @@ export function ScenarioPage() {
 
   return (
     <AnalyticsPage
-      title={t('scenarioTitle')}
+      title={`${t('scenarioTitle')} · ${t(MODEL_LABEL[modelId])}`}
       intro={t('scenarioIntro')}
       controls={
         <Card className="controls-card">
-          <div className="field">
-            <span className="field-label">{t('scModel')}</span>
-            <span className="field-static">{t('scModelName')}</span>
-          </div>
+          <SelectField
+            label={t('scModel')}
+            value={modelId}
+            options={(Object.keys(MODELS) as ModelId[]).map((id) => ({
+              value: id,
+              label: t(MODEL_LABEL[id]),
+            }))}
+            onChange={onChangeModel}
+          />
 
           <div className="field">
             <span className="field-label" id="preset-label">
@@ -232,7 +266,7 @@ export function ScenarioPage() {
           {DRIVERS.map((driver) => (
             <SliderField
               key={driver.key}
-              label={t(DRIVER_LABEL[driver.key])}
+              label={t(DRIVER_LABEL[driver.key]!)}
               valueText={formatDriver(driver, inputs[driver.key])}
               value={inputs[driver.key]}
               min={driver.min}
@@ -273,7 +307,7 @@ export function ScenarioPage() {
             lines={
               run
                 ? [
-                    t('scProvenanceRun', { model: t('scModelName'), run: run.id, time }),
+                    t('scProvenanceRun', { model: t(MODEL_LABEL[modelId]), run: run.id, time }),
                     t('scProvenanceNote'),
                   ]
                 : [t('scRunning')]
@@ -284,8 +318,8 @@ export function ScenarioPage() {
     >
       <AskCard
         title={t('scAskTitle')}
-        placeholder={t('scAskPlaceholder')}
-        examples={[t('scAskExample1'), t('scAskExample2'), t('scAskExample3')]}
+        placeholder={t(ASK_EXAMPLES[modelId].placeholder)}
+        examples={ASK_EXAMPLES[modelId].examples.map((key) => t(key))}
         onAsk={onAsk}
         disabled={running}
       />

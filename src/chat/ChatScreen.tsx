@@ -23,12 +23,23 @@ import { useChat } from './useChat';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-// The two analysis pages load on demand, so the chat opens as fast as before.
+// Every page other than the chat loads on demand, so the chat opens as fast as before.
 const ScenarioPage = lazy(() =>
   import('../scenario/ScenarioPage').then((module) => ({ default: module.ScenarioPage })),
 );
 const PopulationPage = lazy(() =>
-  import('../population/PopulationPage').then((module) => ({ default: module.PopulationPage })),
+  import('../dashboards/PopulationPage').then((module) => ({ default: module.PopulationPage })),
+);
+const ClaimsPage = lazy(() =>
+  import('../dashboards/ClaimsPage').then((module) => ({ default: module.ClaimsPage })),
+);
+const PremiumPage = lazy(() =>
+  import('../dashboards/PremiumPage').then((module) => ({ default: module.PremiumPage })),
+);
+const MethodologyPage = lazy(() =>
+  import('../methodology/MethodologyPage').then((module) => ({
+    default: module.MethodologyPage,
+  })),
 );
 
 const STARTERS = [
@@ -239,7 +250,7 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
             </motion.section>
           )}
 
-          {(view === 'scenario' || view === 'population') && (
+          {view !== 'home' && view !== 'ask' && (
             <motion.div
               key={view}
               className="page-wrap"
@@ -249,7 +260,26 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
               transition={{ duration: 0.45, ease: EASE }}
             >
               <Suspense fallback={null}>
-                {view === 'scenario' ? <ScenarioPage /> : <PopulationPage />}
+                {view === 'scenario-enowa' && (
+                  <ScenarioPage
+                    key="enowa"
+                    modelId="enowa"
+                    onChangeModel={(id) => setView(`scenario-${id}`)}
+                  />
+                )}
+                {view === 'scenario-oxagon' && (
+                  <ScenarioPage
+                    key="oxagon"
+                    modelId="oxagon"
+                    onChangeModel={(id) => setView(`scenario-${id}`)}
+                  />
+                )}
+                {view === 'dash-population' && <PopulationPage />}
+                {view === 'dash-claims' && <ClaimsPage />}
+                {view === 'dash-premium' && <PremiumPage />}
+                {view === 'methodology' && (
+                  <MethodologyPage onAsk={onSend} onNavigate={setView} canAsk={canSend && !busy} />
+                )}
               </Suspense>
             </motion.div>
           )}

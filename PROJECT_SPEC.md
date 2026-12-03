@@ -70,8 +70,9 @@ hakeem_frontend/
    ├─ history/                 # history panel and browser/server clients
    ├─ nav/                     # page addresses and navigation tabs
    ├─ analytics/               # shared page frame, tiles, charts, number formatting
-   ├─ scenario/                # Scenario Analyst page, model interface, illustrative model
-   ├─ population/              # Population Dashboard page, data interface, illustrative data
+   ├─ scenario/                # Scenario Analyst page, model list and interface, illustrative models
+   ├─ dashboards/              # the three dashboard pages and their illustrative data
+   ├─ methodology/             # Methodology page; all its wording is in content.ts
    ├─ i18n/                    # English and Arabic strings, direction handling
    └─ config/                  # loads /api/config
 ```
@@ -94,9 +95,10 @@ None. During development the mock agent returns scripted answers covering every 
 | F6 | Sign in with a company account once; no second prompt inside the chat. |
 | F7 | Works with the mock agent with zero configuration. |
 | F8 | Past conversations are saved; the user can reopen, continue and delete them. |
-| F9 | Navigation between Home, Ask Hakeem, Scenario Analyst and Population Dashboard. |
+| F9 | Navigation: Home, Ask Hakeem, Scenario Analyst (ENOWA Energy model, Oxagon model), Dashboards (Population, Insurance Claims/Recovery, Insurance Premium Budget Forecast), Methodology. |
 | F10 | Scenario Analyst: change model drivers by slider, preset or plain-language question, run the model, and compare results with the base case. Illustrative model until the real one is connected. |
-| F11 | Population Dashboard: population figures filtered by year, region and nationality, with charts, a table view and a plain-language summary. Illustrative data until the real source is connected. |
+| F11 | Dashboards: three pages mirroring Tableau Server dashboards, with filters, charts and a table view for every chart. No chatbot. Illustrative data until the real dashboards are connected. |
+| F12 | Methodology: what Hakeem is, how it differs from a general chatbot, how an answer is produced, and which sources are connected, with example questions that open in Ask Hakeem. |
 
 ### Visual
 
@@ -215,5 +217,6 @@ Runtime: Node.js 22 or newer on Azure App Service (Linux), deployed as a zip fro
 - [x] 10. Saved chat history
 
 - [x] 11. Navigation, Scenario Analyst and Population Dashboard (illustrative data)
+- [x] 12. Drop-down navigation, two scenario models, three dashboards, Methodology page
 
 Remaining work happens in the company environment and is described in `PLUG_IN_GUIDE.md`.

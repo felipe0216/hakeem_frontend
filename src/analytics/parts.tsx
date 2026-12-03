@@ -9,13 +9,17 @@ export function AnalyticsPage({
   title,
   intro,
   controls,
+  source,
   side,
   children,
 }: {
   title: string;
   intro: string;
   controls: ReactNode;
-  side: ReactNode;
+  /** Name of the Tableau dashboard this page mirrors; adds a source note under the controls. */
+  source?: string;
+  /** Right-hand column. Left out on pages with no assistant panel. */
+  side?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -31,10 +35,18 @@ export function AnalyticsPage({
           </div>
           <p>{intro}</p>
         </header>
-        <div className="page-grid">
-          <aside className="page-controls">{controls}</aside>
+        <div className="page-grid" data-side={side ? true : undefined}>
+          <aside className="page-controls">
+            {controls}
+            {source && (
+              <ProvenanceCard
+                title={t('sourceTitle')}
+                lines={[t('dashSource', { name: source }), t('dashSourceNote')]}
+              />
+            )}
+          </aside>
           <div className="page-main">{children}</div>
-          <aside className="page-side">{side}</aside>
+          {side && <aside className="page-side">{side}</aside>}
         </div>
       </div>
     </section>
@@ -201,7 +213,7 @@ export function ExplainCard({ paragraphs, busy }: { paragraphs: string[]; busy?:
 }
 
 /** States which system produced the figures, so nobody mistakes them for the assistant's own. */
-export function ProvenanceCard({ lines }: { lines: string[] }) {
+export function ProvenanceCard({ lines, title }: { lines: string[]; title?: string }) {
   const { t } = useI18n();
   return (
     <Card className="provenance-card">
@@ -216,7 +228,7 @@ export function ProvenanceCard({ lines }: { lines: string[] }) {
             strokeLinejoin="round"
           />
         </svg>
-        {t('provenanceTitle')}
+        {title ?? t('provenanceTitle')}
       </h2>
       {lines.map((line, index) => (
         <p key={index}>{line}</p>
@@ -370,6 +382,40 @@ export function SliderField({
         style={{ '--filled': `${filled}%` } as React.CSSProperties}
         onChange={(event) => onChange(Number(event.target.value))}
       />
+    </div>
+  );
+}
+
+/** A labelled drop-down. */
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className="select"
+        value={value}
+        onChange={(event) => onChange(event.target.value as T)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

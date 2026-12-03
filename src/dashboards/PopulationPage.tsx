@@ -7,20 +7,9 @@ import {
   formatPercent,
   formatSigned,
 } from '../analytics/format';
-import {
-  AnalyticsPage,
-  AskCard,
-  Card,
-  ChartCard,
-  ExplainCard,
-  ProvenanceCard,
-  SliderField,
-  StatTile,
-  type AskResult,
-} from '../analytics/parts';
+import { AnalyticsPage, Card, ChartCard, SliderField, StatTile } from '../analytics/parts';
 import { useI18n } from '../i18n/I18nProvider';
 import type { StringKey } from '../i18n/en';
-import { answerPopulationQuestion } from './ask';
 import {
   FIRST_YEAR,
   IllustrativePopulationSource,
@@ -37,7 +26,7 @@ import {
   type PopulationDataset,
   type PopulationFilters,
   type Region,
-} from './data';
+} from './populationData';
 
 const REGION_LABEL: Record<Region, StringKey> = {
   central: 'popRegionCentral',
@@ -104,82 +93,6 @@ export function PopulationPage() {
   const update = (change: Partial<PopulationFilters>) =>
     setFilters((current) => ({ ...current, ...change }));
 
-  // ----- Explanation -----
-  const explanation: string[] = [];
-  if (view) {
-    const scope =
-      filters.region === 'all'
-        ? t('popScopeAll')
-        : t('popScopeFiltered', { region: regionName(filters.region) });
-    const change = changeText(view.total, view.previous);
-    explanation.push(
-      change
-        ? t('popExplainTotal', {
-            year: filters.year,
-            scope,
-            total: compact(view.total),
-            change,
-            previous: filters.year - 1,
-          })
-        : t('popExplainTotalFirst', { year: filters.year, scope, total: compact(view.total) }),
-    );
-    const regionTotal = view.byRegion.reduce((sum, region) => sum + region.value, 0);
-    const largest = view.byRegion[0];
-    const growing = view.byRegion
-      .filter((region) => region.previous)
-      .map((region) => ({ ...region, growth: region.value / region.previous! - 1 }))
-      .sort((a, b) => b.growth - a.growth)[0];
-    if (largest && growing && regionTotal > 0) {
-      explanation.push(
-        t('popExplainRegion', {
-          region: regionName(largest.region),
-          share: formatPercent(largest.value / regionTotal, language, 0),
-          fastest: regionName(growing.region),
-          growth: `${formatSigned(growing.growth * 100, language, 1)}%`,
-        }),
-      );
-    }
-    const biggestBand = [...view.byAge].sort((a, b) => b.male + b.female - (a.male + a.female))[0];
-    if (biggestBand && view.total > 0 && view.working !== null) {
-      explanation.push(
-        t('popExplainAge', {
-          group: biggestBand.age,
-          share: formatPercent((biggestBand.male + biggestBand.female) / view.total, language, 0),
-          working: formatPercent(view.working, language, 0),
-        }),
-      );
-    }
-  }
-
-  const describe = (next: PopulationFilters): string[] => {
-    const lines: string[] = [];
-    if (next.year !== filters.year) lines.push(`${t('popYear')}: ${filters.year} → ${next.year}`);
-    if (next.region !== filters.region) {
-      const name = (region: Region | 'all') =>
-        region === 'all' ? t('popAllRegions') : regionName(region);
-      lines.push(`${t('popRegion')}: ${name(filters.region)} → ${name(next.region)}`);
-    }
-    if (next.nationality !== filters.nationality) {
-      lines.push(
-        `${t('popNationality')}: ${t(NATIONALITY_LABEL[filters.nationality])} → ${t(NATIONALITY_LABEL[next.nationality])}`,
-      );
-    }
-    return lines;
-  };
-
-  const onAsk = (question: string): AskResult => {
-    const next = answerPopulationQuestion(question, filters, DEFAULT_FILTERS);
-    if (!next) return { ok: false };
-    const changes = describe(next);
-    setFilters(next);
-    return { ok: true, changes };
-  };
-
-  const refreshed = dataset
-    ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
-        dateStyle: 'medium',
-      }).format(dataset.refreshedAt)
-    : '';
   const isDefault =
     filters.year === DEFAULT_FILTERS.year &&
     filters.region === 'all' &&
@@ -255,34 +168,8 @@ export function PopulationPage() {
           </div>
         </Card>
       }
-      side={
-        <>
-          <ExplainCard paragraphs={explanation} />
-          <ProvenanceCard
-            lines={
-              dataset
-                ? [
-                    t('popProvenance', {
-                      source: t('popSourceName'),
-                      rows: people(dataset.rows.length),
-                      time: refreshed,
-                    }),
-                    t('popProvenanceNote'),
-                  ]
-                : [t('historyLoading')]
-            }
-          />
-        </>
-      }
+      source={t('dashPopulation')}
     >
-      <AskCard
-        title={t('popAskTitle')}
-        placeholder={t('popAskPlaceholder')}
-        examples={[t('popAskExample1'), t('popAskExample2'), t('popAskExample3')]}
-        onAsk={onAsk}
-        disabled={!dataset}
-      />
-
       <div className="tile-row">
         <StatTile
           label={t('popTotal')}

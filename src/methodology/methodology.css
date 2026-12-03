@@ -1,0 +1,426 @@
+/* The Methodology page: an explanation, so it reads top to bottom at a comfortable width. */
+
+.methodology .page-inner {
+  inline-size: min(1180px, 100%);
+  gap: 34px;
+  padding-block: 12px 24px;
+}
+
+.method-hero {
+  max-inline-size: 780px;
+}
+
+.method-eyebrow {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgb(151 0 47 / 0.35);
+  border: 1px solid rgb(194 39 79 / 0.7);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[lang='ar'] .method-eyebrow {
+  letter-spacing: 0;
+  font-size: 0.88rem;
+}
+
+.method-hero h1 {
+  margin: 16px 0 14px;
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+:root[lang='ar'] .method-hero h1 {
+  letter-spacing: 0;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.method-hero p {
+  margin: 0;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+  line-height: 1.6;
+  color: var(--text-on-dark-muted);
+}
+
+.method-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.method-count {
+  min-inline-size: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--burgundy);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.method-intro {
+  margin: -6px 0 14px;
+  color: var(--text-on-dark-muted);
+}
+
+.methodology .card h3,
+.method-steps h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.methodology .card p,
+.method-steps p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-on-dark-muted);
+}
+
+/* ---------- Pillars ---------- */
+
+.method-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.method-pillar {
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.3s var(--ease-out),
+    border-color 0.3s;
+}
+
+.method-pillar:hover {
+  transform: translateY(-4px);
+  border-color: rgb(194 39 79 / 0.7);
+}
+
+.method-icon {
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  margin-block-end: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy) 70%);
+  box-shadow: 0 10px 24px rgb(151 0 47 / 0.4);
+}
+
+/* ---------- Comparison and steps ---------- */
+
+.method-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.method-compare {
+  padding: 6px;
+  overflow-x: auto;
+}
+
+.method-compare table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.method-compare th,
+.method-compare td {
+  padding: 11px 12px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.method-compare thead th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-on-dark-muted);
+}
+
+.method-compare tbody tr {
+  border-block-start: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.method-compare tbody th {
+  font-weight: 500;
+  color: var(--text-on-dark-muted);
+}
+
+.method-compare tbody td {
+  color: var(--text-on-dark-muted);
+}
+
+.method-compare .method-ours {
+  background: rgb(151 0 47 / 0.22);
+  color: var(--white);
+  font-weight: 500;
+}
+
+.method-compare thead .method-ours {
+  border-start-start-radius: 12px;
+  border-start-end-radius: 12px;
+  color: var(--white);
+}
+
+.method-compare tbody tr:last-child .method-ours {
+  border-end-start-radius: 12px;
+  border-end-end-radius: 12px;
+}
+
+.method-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.method-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 16px;
+  padding-block-end: 22px;
+}
+
+/* The line joining one step to the next. */
+.method-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: 36px 0;
+  inset-inline-start: 17px;
+  inline-size: 2px;
+  background: linear-gradient(180deg, var(--burgundy-bright), rgb(194 39 79 / 0.15));
+}
+
+.method-step-number {
+  inline-size: 36px;
+  block-size: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--burgundy);
+  border: 2px solid var(--burgundy-bright);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Scenario ---------- */
+
+.method-scenario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 28px;
+  align-items: center;
+  padding: 26px;
+  border-color: rgb(194 39 79 / 0.6);
+  background: radial-gradient(circle at 100% 0%, rgb(151 0 47 / 0.4), transparent 60%), var(--card);
+}
+
+[dir='rtl'] .method-scenario {
+  background: radial-gradient(circle at 0% 0%, rgb(151 0 47 / 0.4), transparent 60%), var(--card);
+}
+
+.method-scenario h2,
+.method-limits h2,
+.method-cta h2 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.methodology .method-scenario p {
+  margin-block-end: 10px;
+  max-inline-size: 68ch;
+  font-size: 0.96rem;
+}
+
+.method-scenario-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.method-scenario-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.method-scenario-side .primary-button {
+  margin: 6px 0 0;
+}
+
+.method-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+}
+
+:root[lang='ar'] .method-label {
+  letter-spacing: 0;
+  font-size: 0.82rem;
+}
+
+/* ---------- Sources ---------- */
+
+.method-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.method-source {
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.method-source h3 {
+  margin: 4px 0 0 !important;
+}
+
+.method-source p {
+  flex: 1;
+  margin-block-end: 8px !important;
+}
+
+.method-kind {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-on-dark);
+}
+
+.method-kind::before {
+  content: '';
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--series-1);
+}
+
+.method-kind[data-kind='documents']::before {
+  background: var(--series-2);
+}
+
+.method-ask {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgb(194 39 79 / 0.55);
+  background: rgb(151 0 47 / 0.14);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  text-align: start;
+  transition:
+    background 0.2s,
+    transform 0.2s var(--ease-out);
+}
+
+.method-ask:hover:not(:disabled) {
+  background: var(--burgundy);
+  transform: translateY(-1px);
+}
+
+.method-ask:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.method-ask svg {
+  flex: none;
+}
+
+[dir='rtl'] .method-ask svg {
+  transform: scaleX(-1);
+}
+
+/* ---------- Footer ---------- */
+
+.method-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.method-limits ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-on-dark-muted);
+}
+
+.method-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(135deg, rgb(151 0 47 / 0.45), transparent 80%), var(--card);
+}
+
+.method-cta .primary-button {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 1000px) {
+  .method-pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .method-split,
+  .method-scenario,
+  .method-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .method-pillars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .methodology .page-inner {
+    gap: 26px;
+  }
+  .method-scenario {
+    padding: 18px;
+  }
+}
