@@ -88,7 +88,7 @@ export function AuthGate({ config, children }: AuthGateProps) {
   return (
     <div className="app" data-mode="chat">
       <SceneLayer mode="chat" thinking={state.status === 'starting'} rtl={direction === 'rtl'} />
-      <Header mode="hero" demo={false} onNewChat={() => {}} />
+      <Header mode="hero" demo={false} />
       <main className="app-main">
         <section className="sign-in" aria-busy={state.status === 'starting'}>
           <Logo variant="lockup-on-dark" height={170} />

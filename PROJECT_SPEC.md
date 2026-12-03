@@ -68,6 +68,10 @@ hakeem_frontend/
    ├─ transport/               # AgentTransport, MockTransport, DirectLineTransport
    ├─ auth/                    # sign-in client, sign-in screen, return page script
    ├─ history/                 # history panel and browser/server clients
+   ├─ nav/                     # page addresses and navigation tabs
+   ├─ analytics/               # shared page frame, tiles, charts, number formatting
+   ├─ scenario/                # Scenario Analyst page, model interface, illustrative model
+   ├─ population/              # Population Dashboard page, data interface, illustrative data
    ├─ i18n/                    # English and Arabic strings, direction handling
    └─ config/                  # loads /api/config
 ```
@@ -90,6 +94,9 @@ None. During development the mock agent returns scripted answers covering every 
 | F6 | Sign in with a company account once; no second prompt inside the chat. |
 | F7 | Works with the mock agent with zero configuration. |
 | F8 | Past conversations are saved; the user can reopen, continue and delete them. |
+| F9 | Navigation between Home, Ask Hakeem, Scenario Analyst and Population Dashboard. |
+| F10 | Scenario Analyst: change model drivers by slider, preset or plain-language question, run the model, and compare results with the base case. Illustrative model until the real one is connected. |
+| F11 | Population Dashboard: population figures filtered by year, region and nationality, with charts, a table view and a plain-language summary. Illustrative data until the real source is connected. |
 
 ### Visual
 
@@ -206,5 +213,7 @@ Runtime: Node.js 22 or newer on Azure App Service (Linux), deployed as a zip fro
 - [x] 8. Azure DevOps pipeline
 - [x] 9. Hardening and `PLUG_IN_GUIDE.md`
 - [x] 10. Saved chat history
+
+- [x] 11. Navigation, Scenario Analyst and Population Dashboard (illustrative data)
 
 Remaining work happens in the company environment and is described in `PLUG_IN_GUIDE.md`.

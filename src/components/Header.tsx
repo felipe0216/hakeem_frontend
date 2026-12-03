@@ -1,29 +1,46 @@
 import { useI18n } from '../i18n/I18nProvider';
+import { NavTabs } from '../nav/NavTabs';
+import type { View } from '../nav/useView';
 import { Logo } from './Logo';
 
 interface HeaderProps {
+  /** "hero" is the opening screen; "chat" is every other page. */
   mode: 'hero' | 'chat';
+  /** Omitted on screens with no navigation, such as sign-in. */
+  nav?: { view: View; onNavigate: (view: View) => void };
   demo: boolean;
-  onNewChat: () => void;
+  /** Shown as a button when provided. */
+  onNewChat?: () => void;
   /** Extra controls placed before the language toggle (history, sign-out). */
   extras?: React.ReactNode;
 }
 
-export function Header({ mode, demo, onNewChat, extras }: HeaderProps) {
+export function Header({ mode, nav, demo, onNewChat, extras }: HeaderProps) {
   const { t, language, setLanguage } = useI18n();
   return (
     <header className="app-header" data-mode={mode}>
-      <div className="brand" aria-hidden={mode === 'hero' || undefined}>
+      <a
+        className="brand"
+        href="#"
+        aria-label={t('navHome')}
+        aria-hidden={mode === 'hero' || undefined}
+        tabIndex={mode === 'hero' ? -1 : undefined}
+        onClick={(event) => {
+          event.preventDefault();
+          nav?.onNavigate('home');
+        }}
+      >
         <Logo variant="mark" height={34} decorative />
         <span className="brand-name">{t('appName')}</span>
-      </div>
+      </a>
+      {nav && <NavTabs view={nav.view} onNavigate={nav.onNavigate} />}
       <div className="header-actions">
         {demo && (
           <span className="demo-badge" title={t('mockBadgeHint')}>
             {t('mockBadge')}
           </span>
         )}
-        {mode === 'chat' && (
+        {onNewChat && (
           <button
             type="button"
             className="pill-button"

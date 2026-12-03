@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicConfig } from '../../shared/config';
 import type { Session } from '../auth/AuthGate';
 import { Header } from '../components/Header';
+import { Logo } from '../components/Logo';
 import {
   createHistoryClient,
   fromSavedMessages,
@@ -11,6 +12,7 @@ import {
 } from '../history/historyClient';
 import { HistoryDrawer } from '../history/HistoryDrawer';
 import { useI18n } from '../i18n/I18nProvider';
+import { useView } from '../nav/useView';
 import { SceneLayer } from '../scene/SceneLayer';
 import { createTransport } from '../transport/createTransport';
 import './chat.css';
@@ -20,6 +22,21 @@ import { MessageList } from './MessageList';
 import { useChat } from './useChat';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+// The two analysis pages load on demand, so the chat opens as fast as before.
+const ScenarioPage = lazy(() =>
+  import('../scenario/ScenarioPage').then((module) => ({ default: module.ScenarioPage })),
+);
+const PopulationPage = lazy(() =>
+  import('../population/PopulationPage').then((module) => ({ default: module.PopulationPage })),
+);
+
+const STARTERS = [
+  'suggestion1Body',
+  'suggestion2Body',
+  'suggestion3Body',
+  'suggestion4Body',
+] as const;
 
 interface ChatScreenProps {
   config: PublicConfig;
@@ -33,12 +50,22 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
     createTransport: () => createTransport({ config, language, identity: session?.identity }),
     language,
   });
-  const mode = chat.messages.length > 0 ? 'chat' : 'hero';
+  const [view, setView] = useView();
+  // The opening screen has its own look; every other page uses the darker one.
+  const mode = view === 'home' ? 'hero' : 'chat';
+  const onChatPages = view === 'home' || view === 'ask';
   const canSend = chat.status === 'connected';
   const busy = chat.thinking || chat.messages.some((message) => message.streaming);
 
   const { send, restart, resume } = chat;
-  const onSend = useCallback((text: string) => send(text), [send]);
+  /** Asking from anywhere lands on the Ask Hakeem page, where the conversation lives. */
+  const onSend = useCallback(
+    (text: string) => {
+      setView('ask');
+      send(text);
+    },
+    [send, setView],
+  );
 
   // ----- Saved conversations -----
   const history = useMemo(
@@ -85,12 +112,13 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
         .then((saved) => {
           if (!saved) return;
           savedCount.current = saved.messages.length;
+          setView('ask');
           setConversationId(saved.id);
           resume(fromSavedMessages(saved.messages));
         })
         .catch((error: unknown) => console.error('Could not open the conversation', error));
     },
-    [history, resume],
+    [history, resume, setView],
   );
 
   const banner =
@@ -110,11 +138,12 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
       <SceneLayer mode={mode} thinking={busy} rtl={direction === 'rtl'} />
       <Header
         mode={mode}
+        nav={{ view, onNavigate: setView }}
         demo={config.agentTransport === 'mock'}
-        onNewChat={startNewChat}
+        onNewChat={view === 'ask' && chat.messages.length > 0 ? startNewChat : undefined}
         extras={
           <>
-            {history && (
+            {history && onChatPages && (
               <button
                 type="button"
                 className="pill-button"
@@ -161,29 +190,68 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
 
       <main className="app-main">
         <AnimatePresence mode="wait" initial={false}>
-          {mode === 'hero' ? (
-            <Hero key="hero" onSend={onSend} disabled={!canSend} />
-          ) : (
+          {view === 'home' && <Hero key="home" onSend={onSend} disabled={!canSend} />}
+
+          {view === 'ask' && (
             <motion.section
-              key="chat"
+              key="ask"
               className="chat"
               initial={{ opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
             >
-              <MessageList
-                messages={chat.messages}
-                thinking={chat.thinking}
-                thinkingLabel={chat.thinkingLabel}
-                busy={busy || !canSend}
-                onSuggestion={onSend}
-                onCardSubmit={chat.submitCard}
-              />
+              {chat.messages.length === 0 ? (
+                <div className="ask-empty">
+                  <span className="ask-empty-mark">
+                    <Logo variant="mark" height={34} decorative />
+                  </span>
+                  <h1>{t('askEmptyTitle')}</h1>
+                  <p>{t('askEmptyBody')}</p>
+                  <div className="ask-empty-starters">
+                    {STARTERS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className="chip"
+                        disabled={!canSend}
+                        onClick={() => onSend(t(key))}
+                      >
+                        {t(key)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <MessageList
+                  messages={chat.messages}
+                  thinking={chat.thinking}
+                  thinkingLabel={chat.thinkingLabel}
+                  busy={busy || !canSend}
+                  onSuggestion={onSend}
+                  onCardSubmit={chat.submitCard}
+                />
+              )}
               <div className="chat-dock">
                 <Composer onSend={onSend} disabled={!canSend || busy} tone="dark" autoFocus />
                 <p className="disclaimer">{t('disclaimer')}</p>
               </div>
             </motion.section>
+          )}
+
+          {(view === 'scenario' || view === 'population') && (
+            <motion.div
+              key={view}
+              className="page-wrap"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45, ease: EASE }}
+            >
+              <Suspense fallback={null}>
+                {view === 'scenario' ? <ScenarioPage /> : <PopulationPage />}
+              </Suspense>
+            </motion.div>
           )}
         </AnimatePresence>
       </main>
@@ -202,7 +270,7 @@ export function ChatScreen({ config, session }: ChatScreenProps) {
         />
       )}
 
-      {banner && chat.status !== 'connecting' && (
+      {banner && onChatPages && chat.status !== 'connecting' && (
         <div className="status-banner" role="status" data-status={chat.status}>
           <span>{banner}</span>
           {canRetry && (

@@ -1,6 +1,6 @@
 # Hakeem Front End
 
-A custom chat website for the Hakeem Copilot Studio agent: a 3D opening scene, a chat interface with streaming answers, tables, charts and sources, English and Arabic, sign-in, and saved history.
+A custom website for the Hakeem Copilot Studio agent: a 3D opening scene, a chat interface with streaming answers, tables, charts and sources, a Scenario Analyst and a Population Dashboard, English and Arabic, sign-in, and saved history.
 
 It runs out of the box against a **mock agent**. Connecting the real agent, sign-in and Azure is done with settings only; see `PLUG_IN_GUIDE.md`.
 
@@ -50,3 +50,4 @@ To change settings locally, copy `.env.example` to `.env` and edit it.
 - The chat talks to one interface, `AgentTransport` (`src/transport/types.ts`). `MockTransport` and `DirectLineTransport` implement it; the `AGENT_TRANSPORT` setting picks one.
 - Settings are read by the server at start-up and sent to the browser from `/api/config`, so changing one needs a restart, not a rebuild.
 - The logo is read from `src/assets/brand/` only.
+- Scenario Analyst and Population Dashboard run on illustrative stand-ins behind two interfaces: `ScenarioModel` (`src/scenario/model.ts`) and `PopulationSource` (`src/population/data.ts`). Connecting real data means implementing those; the pages do not change.
