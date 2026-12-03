@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     outDir: 'dist/client',
     emptyOutDir: true,
+    // The server-less demo build ships one stylesheet, so it can be inlined into a single page.
+    cssCodeSplit: process.env.VITE_STATIC_DEMO !== 'true',
     // The 3D scene (three.js) is one large chunk, loaded after the page is usable.
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
