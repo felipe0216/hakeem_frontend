@@ -1,219 +1,173 @@
 import { useMemo, useState } from 'react';
-import { BarList, ColumnsChart, SERIES } from '../analytics/charts';
+import { SERIES, StackedColumnsChart } from '../analytics/charts';
 import { formatNumber, formatPercent } from '../analytics/format';
 import {
   AnalyticsPage,
   Card,
   ChartCard,
+  MethodList,
+  RadioField,
   SelectField,
-  SliderField,
   StatTile,
+  Tabs,
 } from '../analytics/parts';
 import { useI18n } from '../i18n/I18nProvider';
-import type { StringKey } from '../i18n/en';
 import {
-  CLAIM_YEARS,
-  LINES,
-  buildClaimRows,
-  claimTotals,
-  claimsByLine,
-  claimsByStatus,
-  claimsByYear,
-  recoveryRate,
-  type ClaimFilters,
-  type ClaimStatus,
-  type Line,
-} from './insuranceData';
+  MEDIAN_CLOSE_MONTHS,
+  RECOVERY_RATES,
+  TARGET_MONTHS,
+  buildOpenClaims,
+  forecastRecovery,
+  type RecoveryRate,
+  type TimingBasis,
+} from './recoveryTiming';
 
-export const LINE_LABEL: Record<Line, StringKey> = {
-  property: 'insLineProperty',
-  construction: 'insLineConstruction',
-  liability: 'insLineLiability',
-  marine: 'insLineMarine',
-  motor: 'insLineMotor',
-  medical: 'insLineMedical',
-};
+type Tab = 'timing' | 'method';
 
-const STATUS_LABEL: Record<ClaimStatus, StringKey> = {
-  open: 'clStatusOpen',
-  settled: 'clStatusSettled',
-  rejected: 'clStatusRejected',
-};
-
-const FIRST = CLAIM_YEARS[0];
-const LAST = CLAIM_YEARS[CLAIM_YEARS.length - 1]!;
-const DEFAULTS: ClaimFilters = { year: LAST, line: 'all' };
-
-/** Insurance claims and what has been recovered, by year, line of business and status. */
+/** When the reserves on open insurance claims are expected to be recovered. */
 export function ClaimsPage() {
   const { t, language } = useI18n();
-  const rows = useMemo(() => buildClaimRows(), []);
-  const [filters, setFilters] = useState<ClaimFilters>(DEFAULTS);
-  const update = (change: Partial<ClaimFilters>) =>
-    setFilters((current) => ({ ...current, ...change }));
+  const claims = useMemo(() => buildOpenClaims(), []);
+  const [basis, setBasis] = useState<TimingBasis>('estimated');
+  const [rate, setRate] = useState<RecoveryRate>(1);
+  const [tab, setTab] = useState<Tab>('timing');
+  const forecast = useMemo(() => forecastRecovery(claims, basis, rate), [claims, basis, rate]);
 
-  const total = claimTotals(rows, filters);
-  const byYear = claimsByYear(rows, filters.line);
-  const byLine = claimsByLine(rows, filters.year);
-  const byStatus = claimsByStatus(rows, filters);
-  const rate = recoveryRate(total);
-  const open = byStatus.find((entry) => entry.status === 'open')!;
-
-  const money = (value: number) => formatNumber(value, language, 1);
-  const percent = (value: number | null) =>
-    value === null ? '–' : formatPercent(value, language, 0);
-  const lineName = (line: Line) => t(LINE_LABEL[line]);
   const unit = t('unitSarM');
-  const series = [t('clIncurred'), t('clRecovered')];
-  const isDefault = filters.year === DEFAULTS.year && filters.line === 'all';
+  const money = (value: number) => formatNumber(value, language, 2);
+  const withUnit = (value: number) => `${money(value)} ${unit}`;
+  const monthLabel = (year: number, month: number) =>
+    new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(year, month - 1, 1));
+  // Bars are drawn bottom-up: what had already come in, then this month's cash on top.
+  const series = [t('clSeriesEarlier'), t('clSeriesMonth')];
 
   return (
     <AnalyticsPage
       title={t('dashClaims')}
       intro={t('clIntro')}
       source={t('dashClaims')}
-      controls={
-        <Card className="controls-card">
-          <SliderField
-            label={t('popYear')}
-            valueText={String(filters.year)}
-            value={filters.year}
-            min={FIRST}
-            max={LAST}
-            step={1}
-            onChange={(year) => update({ year })}
-          />
-          <SelectField
-            label={t('insLine')}
-            value={filters.line}
-            options={[
-              { value: 'all' as const, label: t('insAllLines') },
-              ...LINES.map((line) => ({ value: line, label: lineName(line) })),
-            ]}
-            onChange={(line) => update({ line })}
-          />
-          <div className="controls-actions">
-            <button
-              type="button"
-              className="pill-button"
-              disabled={isDefault}
-              onClick={() => setFilters(DEFAULTS)}
-            >
-              {t('popReset')}
-            </button>
-          </div>
-        </Card>
+      layout="stacked"
+      tabs={
+        <Tabs<Tab>
+          label={t('dashClaims')}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'timing', label: t('clTabTiming') },
+            { id: 'method', label: t('tabMethodology') },
+          ]}
+        />
       }
     >
-      <div className="tile-row">
-        <StatTile label={t('clIncurred')} value={money(total.incurred)} unit={unit} accent />
-        <StatTile
-          label={t('clRecovered')}
-          value={money(total.recovered)}
-          unit={unit}
-          note={t('clOutstanding', { value: `${money(total.incurred - total.recovered)} ${unit}` })}
-        />
-        <StatTile label={t('clRecoveryRate')} value={percent(rate)} />
-        <StatTile
-          label={t('clOpen')}
-          value={formatNumber(open.count, language)}
-          note={t('clOfClaims', { count: formatNumber(total.count, language) })}
-        />
-      </div>
+      {tab === 'timing' && (
+        <>
+          <Card className="assume-card">
+            <div className="assume-fields claims-fields">
+              <RadioField<TimingBasis>
+                label={t('clBasis')}
+                value={basis}
+                onChange={setBasis}
+                options={[
+                  { value: 'target', label: t('clBasisTarget'), hint: t('clBasisTargetHint') },
+                  {
+                    value: 'estimated',
+                    label: t('clBasisEstimated'),
+                    hint: t('clBasisEstimatedHint'),
+                  },
+                ]}
+              />
+              <SelectField
+                label={t('clRate')}
+                value={String(rate)}
+                options={RECOVERY_RATES.map((option) => ({
+                  value: String(option),
+                  label:
+                    option === 1
+                      ? t('clRateFull')
+                      : t('clRateOption', { value: formatPercent(option, language, 0) }),
+                }))}
+                onChange={(value) => setRate(Number(value) as RecoveryRate)}
+              />
+            </div>
+          </Card>
 
-      <div className="chart-grid">
-        <ChartCard
-          title={t('clByYearTitle')}
-          unit={unit}
-          legend={series.map((label, index) => ({ label, color: SERIES[index]! }))}
-          table={{
-            headers: [t('popYear'), ...series],
-            rows: byYear.map((entry) => [
-              String(entry.year),
-              money(entry.incurred),
-              money(entry.recovered),
-            ]),
-          }}
-        >
-          <ColumnsChart
-            groups={byYear.map((entry) => ({
-              label: String(entry.year),
-              values: [entry.incurred, entry.recovered],
-            }))}
-            seriesLabels={series}
-            format={(value) => `${money(value)} ${unit}`}
-            axisFormat={(value) => formatNumber(value, language)}
-          />
-        </ChartCard>
+          <div className="tile-row">
+            <StatTile
+              label={t('clNext12')}
+              value={money(forecast.next12)}
+              unit={unit}
+              note={t('clNext12Note', {
+                share: formatPercent(
+                  forecast.expected > 0 ? forecast.next12 / forecast.expected : 0,
+                  language,
+                  0,
+                ),
+              })}
+              extra={t('clGrossNote')}
+              accent
+            />
+            <StatTile
+              label={t('clBeyond12')}
+              value={money(forecast.beyond12)}
+              unit={unit}
+              note={t('clBeyondNote', { value: withUnit(forecast.beyondWindow) })}
+            />
+            <StatTile
+              label={t('clOldest')}
+              value={formatNumber(forecast.oldest.ageMonths, language)}
+              unit={t('clMonths')}
+              note={t('clReserveNote', { value: withUnit(forecast.oldest.reserve) })}
+            />
+            <StatTile
+              label={t('clMedian')}
+              value={formatNumber(MEDIAN_CLOSE_MONTHS, language)}
+              unit={t('clMonths')}
+              note={t('clMedianNote', { count: forecast.openClaims })}
+            />
+          </div>
 
-        <ChartCard
-          title={t('clByLineTitle')}
-          unit={unit}
-          table={{
-            headers: [t('insLine'), t('clIncurred'), t('clRecovered'), t('clRecoveryRate')],
-            rows: byLine.map((entry) => [
-              lineName(entry.line),
-              money(entry.incurred),
-              money(entry.recovered),
-              percent(recoveryRate(entry)),
-            ]),
-          }}
-        >
-          <BarList
-            rows={byLine.map((entry) => ({
-              key: entry.line,
-              label: lineName(entry.line),
-              value: entry.incurred,
-              display: money(entry.incurred),
-              detail: `${t('clRecovered')} ${money(entry.recovered)} ${unit} · ${percent(recoveryRate(entry))}`,
-            }))}
-            selectedKey={filters.line === 'all' ? null : filters.line}
-            onSelect={(key) => update({ line: filters.line === key ? 'all' : (key as Line) })}
-          />
-        </ChartCard>
-
-        <ChartCard
-          title={t('clRateByLineTitle')}
-          table={{
-            headers: [t('insLine'), t('clRecoveryRate')],
-            rows: byLine.map((entry) => [lineName(entry.line), percent(recoveryRate(entry))]),
-          }}
-        >
-          <BarList
-            rows={[...byLine]
-              .sort((a, b) => (recoveryRate(b) ?? 0) - (recoveryRate(a) ?? 0))
-              .map((entry) => ({
-                key: entry.line,
-                label: lineName(entry.line),
-                value: recoveryRate(entry) ?? 0,
-                display: percent(recoveryRate(entry)),
+          <ChartCard
+            title={t('clChartTitle')}
+            unit={t('clChartUnit')}
+            legend={series.map((label, index) => ({ label, color: SERIES[index]! }))}
+            table={{
+              headers: [t('clMonth'), t('clSeriesMonth'), t('clCumulative')],
+              rows: forecast.months.map((entry) => [
+                monthLabel(entry.year, entry.month),
+                money(entry.recovered),
+                money(entry.earlier + entry.recovered),
+              ]),
+            }}
+          >
+            <StackedColumnsChart
+              groups={forecast.months.map((entry) => ({
+                label: monthLabel(entry.year, entry.month),
+                values: [entry.earlier, entry.recovered],
               }))}
-            selectedKey={filters.line === 'all' ? null : filters.line}
-          />
-        </ChartCard>
+              seriesLabels={series}
+              totalLabel={t('clCumulative')}
+              format={money}
+              axisFormat={(value) => formatNumber(value, language)}
+              labelEvery={6}
+            />
+          </ChartCard>
+        </>
+      )}
 
-        <ChartCard
-          title={t('clByStatusTitle')}
-          table={{
-            headers: [t('clStatus'), t('clClaims'), `${t('clIncurred')} (${unit})`],
-            rows: byStatus.map((entry) => [
-              t(STATUS_LABEL[entry.status]),
-              formatNumber(entry.count, language),
-              money(entry.incurred),
-            ]),
-          }}
-        >
-          <BarList
-            rows={byStatus.map((entry) => ({
-              key: entry.status,
-              label: t(STATUS_LABEL[entry.status]),
-              value: entry.count,
-              display: formatNumber(entry.count, language),
-              detail: `${t('clIncurred')} ${money(entry.incurred)} ${unit}`,
-            }))}
-          />
-        </ChartCard>
-      </div>
+      {tab === 'method' && (
+        <MethodList
+          title={t('howItWorks')}
+          steps={[
+            t('clMethod1'),
+            t('clMethod2', { months: TARGET_MONTHS }),
+            t('clMethod3'),
+            t('clMethod4'),
+          ]}
+        />
+      )}
     </AnalyticsPage>
   );
 }

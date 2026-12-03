@@ -2,11 +2,11 @@
 
 Every place the Hakeem logo appears reads one of the three files in this folder. To use the official logo, **replace the files and keep the names**. No code changes are needed.
 
-| File | Used for | Shape |
-|---|---|---|
-| `logo-mark.svg` | Header, chat avatar, thinking indicator, browser tab icon | The ح symbol only, roughly 4:5 |
-| `logo-lockup.svg` | Opening screen on the light background | Symbol + HAKEEM + حكيم, dark text |
-| `logo-lockup-on-dark.svg` | Sign-in screen and other dark backgrounds | Same, white text |
+| File                      | Used for                                                  | Shape                             |
+| ------------------------- | --------------------------------------------------------- | --------------------------------- |
+| `logo-mark.svg`           | Header, chat avatar, thinking indicator, browser tab icon | The ح symbol only, roughly 4:5    |
+| `logo-lockup.svg`         | Opening screen on the light background                    | Symbol + HAKEEM + حكيم, dark text |
+| `logo-lockup-on-dark.svg` | Sign-in screen and other dark backgrounds                 | Same, white text                  |
 
 Notes:
 

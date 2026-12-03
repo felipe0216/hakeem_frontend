@@ -95,9 +95,10 @@ None. During development the mock agent returns scripted answers covering every 
 | F6 | Sign in with a company account once; no second prompt inside the chat. |
 | F7 | Works with the mock agent with zero configuration. |
 | F8 | Past conversations are saved; the user can reopen, continue and delete them. |
-| F9 | Navigation: Home, Ask Hakeem, Scenario Analyst (ENOWA Energy model, Oxagon model), Dashboards (Population, Insurance Claims/Recovery, Insurance Premium Budget Forecast), Methodology. |
+| F9 | Navigation: Home, Ask Hakeem, Scenario Analyst (ENOWA Energy model, Oxagon model), Dashboards (Population, Insurance Claims & Recovery, Insurance Premium Budget Forecast), Methodology. |
 | F10 | Scenario Analyst: change model drivers by slider, preset or plain-language question, run the model, and compare results with the base case. Illustrative model until the real one is connected. |
 | F11 | Dashboards: three pages mirroring Tableau Server dashboards, with filters, charts and a table view for every chart. No chatbot. Illustrative data until the real dashboards are connected. |
+| F11a | Insurance Premium Budget Forecast: editable assumptions (new awards per year, rate discount), four headline tiles, premium by year split into existing work, new awards and OPEX renewals, plus CAPEX vs OPEX, Policy Register and Methodology tabs. Insurance Claims & Recovery: timing basis and recovery-rate assumption, four tiles, cumulative monthly cash-in, and a Methodology tab. |
 | F12 | Methodology: what Hakeem is, how it differs from a general chatbot, how an answer is produced, and which sources are connected, with example questions that open in Ask Hakeem. |
 
 ### Visual
@@ -218,5 +219,6 @@ Runtime: Node.js 22 or newer on Azure App Service (Linux), deployed as a zip fro
 
 - [x] 11. Navigation, Scenario Analyst and Population Dashboard (illustrative data)
 - [x] 12. Drop-down navigation, two scenario models, three dashboards, Methodology page
+- [x] 13. Insurance dashboards rebuilt to match the real dashboards' layout (assumptions, tiles, tabs)
 
 Remaining work happens in the company environment and is described in `PLUG_IN_GUIDE.md`.

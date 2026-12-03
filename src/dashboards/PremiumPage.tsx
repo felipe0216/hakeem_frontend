@@ -1,192 +1,286 @@
 import { useMemo, useState } from 'react';
-import { BarList, ColumnsChart, SERIES } from '../analytics/charts';
-import { formatNumber, formatSigned } from '../analytics/format';
+import { ColumnsChart, SERIES, StackedColumnsChart } from '../analytics/charts';
+import { formatNumber, formatPercent, formatSigned } from '../analytics/format';
 import {
   AnalyticsPage,
   Card,
   ChartCard,
-  SelectField,
-  SliderField,
+  MethodList,
+  NumberField,
   StatTile,
+  Tabs,
 } from '../analytics/parts';
 import { useI18n } from '../i18n/I18nProvider';
-import { LINE_LABEL } from './ClaimsPage';
 import {
-  LAST_ACTUAL_YEAR,
-  LINES,
-  PREMIUM_YEARS,
-  buildPremiumRows,
-  premiumByLine,
-  premiumByYear,
-  premiumTotals,
-  variance,
-  type Line,
-  type PremiumFilters,
-} from './insuranceData';
+  AWARD_LIMITS,
+  DEFAULT_ASSUMPTIONS,
+  DISCOUNT_LIMITS,
+  FORECAST_YEARS,
+  REGISTER_FACTS,
+  buildPolicyRegister,
+  forecastPremium,
+  type ForecastYear,
+  type PremiumAssumptions,
+} from './premiumForecast';
 
-const FIRST = PREMIUM_YEARS[0];
-const LAST = PREMIUM_YEARS[PREMIUM_YEARS.length - 1]!;
-const DEFAULTS: PremiumFilters = { year: LAST_ACTUAL_YEAR + 1, line: 'all' };
+type Tab = 'forecast' | 'split' | 'register' | 'method';
 
-/** Insurance premium budget against the latest forecast, by year and line of business. */
+const FIRST = FORECAST_YEARS[0];
+const LAST = FORECAST_YEARS[FORECAST_YEARS.length - 1]!;
+
+/** Premium budget for the coming years: cover in force plus premium on new awards. */
 export function PremiumPage() {
   const { t, language } = useI18n();
-  const rows = useMemo(() => buildPremiumRows(), []);
-  const [filters, setFilters] = useState<PremiumFilters>(DEFAULTS);
-  const update = (change: Partial<PremiumFilters>) =>
-    setFilters((current) => ({ ...current, ...change }));
+  const register = useMemo(() => buildPolicyRegister(), []);
+  const [assumptions, setAssumptions] = useState<PremiumAssumptions>(DEFAULT_ASSUMPTIONS);
+  const [tab, setTab] = useState<Tab>('forecast');
+  const forecast = useMemo(() => forecastPremium(register, assumptions), [register, assumptions]);
 
-  const total = premiumTotals(rows, filters);
-  const byYear = premiumByYear(rows, filters.line);
-  const byLine = premiumByLine(rows, filters.year);
-  const gap = variance(total);
-
+  const whole = (value: number) => formatNumber(value, language);
   const money = (value: number) => formatNumber(value, language, 1);
-  const signedPercent = (value: number | null) =>
-    value === null ? '–' : `${formatSigned(value * 100, language, 1)}%`;
-  const lineName = (line: Line) => t(LINE_LABEL[line]);
   const unit = t('unitSarM');
-  const series = [t('prBudget'), t('prForecast')];
-  const isDefault = filters.year === DEFAULTS.year && filters.line === 'all';
+  const withUnit = (value: number) => `${whole(value)} ${unit}`;
+  const year = (target: ForecastYear) => forecast.years.find((entry) => entry.year === target)!;
+  const first = year(FIRST);
+  const last = year(LAST);
+  const capexOf = (entry: typeof first) => entry.existing + entry.newAwards;
+  const totalAwards = FORECAST_YEARS.reduce((sum, key) => sum + assumptions.awards[key], 0);
+  const isDefault =
+    assumptions.rateDiscount === DEFAULT_ASSUMPTIONS.rateDiscount &&
+    FORECAST_YEARS.every((key) => assumptions.awards[key] === DEFAULT_ASSUMPTIONS.awards[key]);
 
-  const difference = total.forecast - total.budget;
-  const gapNote =
-    Math.abs(difference) < 0.05
-      ? t('prOnBudget')
-      : t(difference > 0 ? 'prOverBudget' : 'prUnderBudget', {
-          value: `${money(Math.abs(difference))} ${unit}`,
-        });
+  const setAward = (key: ForecastYear, value: number) =>
+    setAssumptions((current) => ({ ...current, awards: { ...current.awards, [key]: value } }));
+
+  const stackLabels = [t('prSeriesExisting'), t('prSeriesNew'), t('prSeriesOpex')];
+  const splitLabels = [t('prCapex'), t('prOpex')];
+  const expiryText = (expiry: { year: number; month: number }) =>
+    new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(expiry.year, expiry.month - 1, 1));
 
   return (
     <AnalyticsPage
       title={t('dashPremium')}
       intro={t('prIntro')}
       source={t('dashPremium')}
-      controls={
-        <Card className="controls-card">
-          <SliderField
-            label={t('popYear')}
-            valueText={String(filters.year)}
-            value={filters.year}
-            min={FIRST}
-            max={LAST}
-            step={1}
-            onChange={(year) => update({ year })}
-          />
-          <SelectField
-            label={t('insLine')}
-            value={filters.line}
-            options={[
-              { value: 'all' as const, label: t('insAllLines') },
-              ...LINES.map((line) => ({ value: line, label: lineName(line) })),
-            ]}
-            onChange={(line) => update({ line })}
-          />
-          <div className="controls-actions">
+      layout="stacked"
+      tabs={
+        <Tabs<Tab>
+          label={t('dashPremium')}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'forecast', label: t('prTabForecast') },
+            { id: 'split', label: t('prTabSplit') },
+            { id: 'register', label: t('prTabRegister') },
+            { id: 'method', label: t('tabMethodology') },
+          ]}
+        />
+      }
+    >
+      {(tab === 'forecast' || tab === 'split') && (
+        <Card className="assume-card">
+          <div className="assume-head">
+            <h2 className="side-title">{t('prAssumeTitle')}</h2>
             <button
               type="button"
               className="pill-button"
               disabled={isDefault}
-              onClick={() => setFilters(DEFAULTS)}
+              onClick={() => setAssumptions(DEFAULT_ASSUMPTIONS)}
             >
-              {t('popReset')}
+              {t('prReset')}
             </button>
           </div>
+          <div className="assume-fields">
+            {FORECAST_YEARS.map((key) => (
+              <NumberField
+                key={key}
+                label={t('prAwards', { year: key })}
+                value={assumptions.awards[key]}
+                suffix={unit}
+                {...AWARD_LIMITS}
+                onChange={(value) => setAward(key, value)}
+              />
+            ))}
+            <NumberField
+              label={t('prRateDiscount')}
+              value={assumptions.rateDiscount}
+              suffix={t('prRateDiscountUnit')}
+              {...DISCOUNT_LIMITS}
+              onChange={(rateDiscount) =>
+                setAssumptions((current) => ({ ...current, rateDiscount }))
+              }
+            />
+          </div>
+          <p className="assume-note">
+            {t('prAssumeNote', {
+              rate: formatPercent(REGISTER_FACTS.weightedPremiumRate, language, 2),
+              months: REGISTER_FACTS.constructionMonths,
+              total: whole(totalAwards),
+            })}
+          </p>
         </Card>
-      }
-    >
-      <div className="tile-row">
-        <StatTile label={t('prBudget')} value={money(total.budget)} unit={unit} />
-        <StatTile
-          label={t('prForecast')}
-          value={money(total.forecast)}
-          unit={unit}
-          note={t(filters.year > LAST_ACTUAL_YEAR ? 'prForecastOnly' : 'prActualsIn')}
-          accent
-        />
-        <StatTile label={t('prVariance')} value={signedPercent(gap)} note={gapNote} />
-        <StatTile
-          label={t('prActual')}
-          value={total.actual === null ? '–' : money(total.actual)}
-          unit={total.actual === null ? undefined : unit}
-          note={total.actual === null ? t('prNotStarted') : undefined}
-        />
-      </div>
+      )}
 
-      <div className="chart-grid">
+      {tab === 'forecast' && (
+        <>
+          <p className="notice-band">
+            {t('prInForce', {
+              total: whole(forecast.inForce.total),
+              count: forecast.inForce.policies,
+              capex: whole(forecast.inForce.capex),
+              opex: whole(forecast.inForce.opex),
+            })}
+          </p>
+
+          <div className="tile-row">
+            <StatTile
+              label={t('prTotalYear', { year: FIRST })}
+              value={whole(first.total)}
+              unit={unit}
+              note={t('prTotalNote', { capex: whole(capexOf(first)), opex: whole(first.opex) })}
+            />
+            <StatTile
+              label={t('prTotalYear', { year: LAST })}
+              value={whole(last.total)}
+              unit={unit}
+              note={
+                first.total > 0
+                  ? t('prVersus', {
+                      change: `${formatSigned((last.total / first.total - 1) * 100, language, 1)}%`,
+                    })
+                  : undefined
+              }
+              accent
+            />
+            <StatTile
+              label={t('prCapexYear', { year: LAST })}
+              value={whole(capexOf(last))}
+              unit={unit}
+              note={t('prCapexNote', { value: withUnit(forecast.inForce.capex) })}
+            />
+            <StatTile
+              label={t('prOpexYear', { year: LAST })}
+              value={whole(last.opex)}
+              unit={unit}
+              note={t('prOpexNote', {
+                value: whole(forecast.inForce.opex),
+                rate: `${formatSigned(-assumptions.rateDiscount, language, 1)}%`,
+              })}
+            />
+          </div>
+
+          <ChartCard
+            title={t('prChartTitle')}
+            unit={unit}
+            legend={stackLabels.map((label, index) => ({ label, color: SERIES[index]! }))}
+            table={{
+              headers: [t('prYear'), ...stackLabels, t('prTotal')],
+              rows: forecast.years.map((entry) => [
+                String(entry.year),
+                money(entry.existing),
+                money(entry.newAwards),
+                money(entry.opex),
+                money(entry.total),
+              ]),
+            }}
+          >
+            <StackedColumnsChart
+              groups={forecast.years.map((entry) => ({
+                label: String(entry.year),
+                values: [entry.existing, entry.newAwards, entry.opex],
+              }))}
+              seriesLabels={stackLabels}
+              totalLabel={t('prTotal')}
+              format={whole}
+              axisFormat={whole}
+              showTotals
+            />
+          </ChartCard>
+        </>
+      )}
+
+      {tab === 'split' && (
         <ChartCard
-          className="chart-wide"
-          title={t('prByYearTitle')}
+          title={t('prSplitTitle')}
           unit={unit}
-          legend={series.map((label, index) => ({ label, color: SERIES[index]! }))}
+          legend={splitLabels.map((label, index) => ({ label, color: SERIES[index]! }))}
           table={{
-            headers: [t('popYear'), ...series, t('prVariance'), t('prActual')],
-            rows: byYear.map((entry) => [
+            headers: [t('prYear'), ...splitLabels, t('prTotal')],
+            rows: forecast.years.map((entry) => [
               String(entry.year),
-              money(entry.budget),
-              money(entry.forecast),
-              signedPercent(variance(entry)),
-              entry.actual === null ? '–' : money(entry.actual),
+              money(capexOf(entry)),
+              money(entry.opex),
+              money(entry.total),
             ]),
           }}
         >
           <ColumnsChart
-            groups={byYear.map((entry) => ({
+            groups={forecast.years.map((entry) => ({
               label: String(entry.year),
-              values: [entry.budget, entry.forecast],
+              values: [capexOf(entry), entry.opex],
             }))}
-            seriesLabels={series}
+            seriesLabels={splitLabels}
             format={(value) => `${money(value)} ${unit}`}
-            axisFormat={(value) => formatNumber(value, language)}
+            axisFormat={whole}
           />
         </ChartCard>
+      )}
 
-        <ChartCard
-          title={t('prByLineTitle')}
-          unit={unit}
-          table={{
-            headers: [t('insLine'), t('prBudget'), t('prForecast')],
-            rows: byLine.map((entry) => [
-              lineName(entry.line),
-              money(entry.budget),
-              money(entry.forecast),
-            ]),
-          }}
-        >
-          <BarList
-            rows={byLine.map((entry) => ({
-              key: entry.line,
-              label: lineName(entry.line),
-              value: entry.forecast,
-              display: money(entry.forecast),
-              detail: `${t('prBudget')} ${money(entry.budget)} ${unit} · ${signedPercent(variance(entry))}`,
-            }))}
-            selectedKey={filters.line === 'all' ? null : filters.line}
-            onSelect={(key) => update({ line: filters.line === key ? 'all' : (key as Line) })}
-          />
-        </ChartCard>
+      {tab === 'register' && (
+        <Card className="chart-card">
+          <div className="chart-head">
+            <h2>
+              {t('prRegisterTitle')}
+              <span className="chart-unit"> · {forecast.inForce.policies}</span>
+            </h2>
+          </div>
+          <div className="viz-table-scroll register-table" tabIndex={0}>
+            <table className="viz-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('prPolicy')}</th>
+                  <th scope="col">{t('prType')}</th>
+                  <th scope="col">{t('prAsset')}</th>
+                  <th scope="col">
+                    {t('prAnnualPremium')} ({unit})
+                  </th>
+                  <th scope="col">{t('prExpiry')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {register.map((policy) => (
+                  <tr key={policy.id}>
+                    <th scope="row">{policy.id}</th>
+                    <td style={{ textAlign: 'start' }}>
+                      <span className="type-tag" data-type={policy.type}>
+                        {t(policy.type === 'capex' ? 'prCapex' : 'prOpex')}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'start' }}>{policy.asset}</td>
+                    <td>{formatNumber(policy.premium, language, 2)}</td>
+                    <td>{policy.type === 'opex' ? t('prRenews') : expiryText(policy.expiry)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
-        <ChartCard
-          title={t('prVarianceByLineTitle')}
-          table={{
-            headers: [t('insLine'), t('prVariance')],
-            rows: byLine.map((entry) => [lineName(entry.line), signedPercent(variance(entry))]),
-          }}
-        >
-          <BarList
-            rows={[...byLine]
-              .sort((a, b) => Math.abs(variance(b) ?? 0) - Math.abs(variance(a) ?? 0))
-              .map((entry) => ({
-                key: entry.line,
-                label: lineName(entry.line),
-                // Bar length shows the size of the gap; the label carries its direction.
-                value: Math.abs(variance(entry) ?? 0),
-                display: signedPercent(variance(entry)),
-              }))}
-            selectedKey={filters.line === 'all' ? null : filters.line}
-          />
-        </ChartCard>
-      </div>
+      {tab === 'method' && (
+        <MethodList
+          title={t('howItWorks')}
+          steps={[
+            t('prMethod1'),
+            t('prMethod2', { months: REGISTER_FACTS.constructionMonths }),
+            t('prMethod3'),
+            t('prMethod4'),
+          ]}
+        />
+      )}
     </AnalyticsPage>
   );
 }

@@ -11,18 +11,30 @@ export function AnalyticsPage({
   controls,
   source,
   side,
+  layout = 'rail',
+  tabs,
   children,
 }: {
   title: string;
   intro: string;
-  controls: ReactNode;
+  controls?: ReactNode;
   /** Name of the Tableau dashboard this page mirrors; adds a source note under the controls. */
   source?: string;
   /** Right-hand column. Left out on pages with no assistant panel. */
   side?: ReactNode;
+  /** "stacked" puts the controls in a full-width band above the results. */
+  layout?: 'rail' | 'stacked';
+  /** Sub-pages of the dashboard, shown under the title. */
+  tabs?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  const sourceCard = source ? (
+    <ProvenanceCard
+      title={t('sourceTitle')}
+      lines={[t('dashSource', { name: source }), t('dashSourceNote')]}
+    />
+  ) : null;
   return (
     <section className="page">
       <div className="page-inner">
@@ -35,17 +47,18 @@ export function AnalyticsPage({
           </div>
           <p>{intro}</p>
         </header>
-        <div className="page-grid" data-side={side ? true : undefined}>
-          <aside className="page-controls">
-            {controls}
-            {source && (
-              <ProvenanceCard
-                title={t('sourceTitle')}
-                lines={[t('dashSource', { name: source }), t('dashSourceNote')]}
-              />
-            )}
-          </aside>
-          <div className="page-main">{children}</div>
+        {tabs}
+        <div className="page-grid" data-side={side ? true : undefined} data-layout={layout}>
+          {(controls || (source && layout === 'rail')) && (
+            <aside className="page-controls">
+              {controls}
+              {source && layout === 'rail' && sourceCard}
+            </aside>
+          )}
+          <div className="page-main">
+            {children}
+            {source && layout === 'stacked' && sourceCard}
+          </div>
           {side && <aside className="page-side">{side}</aside>}
         </div>
       </div>
@@ -71,6 +84,7 @@ export function StatTile({
   value,
   unit,
   note,
+  extra,
   accent = false,
   stale = false,
 }: {
@@ -79,6 +93,8 @@ export function StatTile({
   /** Shown small after the value, such as "years" or "SAR bn". */
   unit?: string;
   note?: string;
+  /** A longer caveat shown in small print under the note. */
+  extra?: string;
   accent?: boolean;
   /** Dims the value while newer inputs are waiting to be run. */
   stale?: boolean;
@@ -91,6 +107,7 @@ export function StatTile({
         {unit && <small> {unit}</small>}
       </span>
       {note && <span className="stat-note">{note}</span>}
+      {extra && <span className="stat-extra">{extra}</span>}
     </Card>
   );
 }
@@ -417,5 +434,159 @@ export function SelectField<T extends string>({
         ))}
       </select>
     </div>
+  );
+}
+
+/** Sub-pages within a dashboard. */
+export function Tabs<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  label: string;
+  tabs: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div className="page-tabs" role="tablist" aria-label={label}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={tab.id === value}
+          tabIndex={tab.id === value ? 0 : -1}
+          onClick={() => onChange(tab.id)}
+          onKeyDown={(event) => {
+            const index = tabs.findIndex((item) => item.id === value);
+            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+            if (step === 0) return;
+            event.preventDefault();
+            const flipped =
+              getComputedStyle(event.currentTarget).direction === 'rtl' ? -step : step;
+            const next = tabs[(index + flipped + tabs.length) % tabs.length]!;
+            onChange(next.id);
+            const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
+            (buttons?.[tabs.indexOf(next)] as HTMLElement | undefined)?.focus();
+          }}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A number box that only ever reports a value inside its limits. */
+export function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  /** Unit shown after the number, such as "SAR m". */
+  suffix?: string;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState(String(value));
+  const [lastValue, setLastValue] = useState(value);
+  // Follow changes made elsewhere, such as "Reset".
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (Number(text) !== value) setText(String(value));
+  }
+  const clamp = (raw: number) => Math.min(max, Math.max(min, raw));
+
+  return (
+    <div className="field number-field">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <span className="number-box">
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          dir="ltr"
+          min={min}
+          max={max}
+          step={step}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            const parsed = Number(event.target.value);
+            // Blank or unreadable input is ignored until it becomes a number.
+            if (event.target.value.trim() !== '' && Number.isFinite(parsed))
+              onChange(clamp(parsed));
+          }}
+          onBlur={() => {
+            const parsed = Number(text);
+            const settled = text.trim() !== '' && Number.isFinite(parsed) ? clamp(parsed) : value;
+            setText(String(settled));
+            if (settled !== value) onChange(settled);
+          }}
+        />
+        {suffix && <span className="number-suffix">{suffix}</span>}
+      </span>
+    </div>
+  );
+}
+
+/** A small set of mutually exclusive choices, each with an optional explanation. */
+export function RadioField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="field radio-field">
+      <legend className="field-label">{label}</legend>
+      {options.map((option) => (
+        <label key={option.value} className="radio-option">
+          <input
+            type="radio"
+            name={name}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
+          />
+          <span>
+            <strong>{option.label}</strong>
+            {option.hint && <small> · {option.hint}</small>}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** A numbered explanation of how a forecast is worked out. */
+export function MethodList({ title, steps }: { title: string; steps: string[] }) {
+  return (
+    <Card className="method-list">
+      <h2 className="side-title">{title}</h2>
+      <ol>
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </Card>
   );
 }

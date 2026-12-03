@@ -8,7 +8,7 @@ import { niceRange, niceScale } from './format';
  * legend for two or more series, and a hover or focus tooltip on every mark.
  */
 
-export const SERIES = ['var(--series-1)', 'var(--series-2)'] as const;
+export const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'] as const;
 
 type Formatter = (value: number) => string;
 
@@ -89,6 +89,99 @@ export function ColumnsChart({
                     <b>{format(value)}</b>
                   </span>
                 ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Stacked columns ----------
+
+/** Columns built from parts stacked on one baseline, to show a total and what makes it up. */
+export function StackedColumnsChart({
+  groups,
+  seriesLabels,
+  totalLabel,
+  format,
+  axisFormat,
+  showTotals = false,
+  labelEvery = 1,
+}: {
+  groups: ColumnGroup[];
+  /** Names of the parts, bottom of the stack first. */
+  seriesLabels: string[];
+  totalLabel: string;
+  format: Formatter;
+  axisFormat: Formatter;
+  /** Writes each column's total above it. Only for a handful of columns. */
+  showTotals?: boolean;
+  /** Shows every nth label on the horizontal axis. */
+  labelEvery?: number;
+}) {
+  const totals = groups.map((group) => group.values.reduce((a, b) => a + b, 0));
+  const scale = niceScale(Math.max(...totals, 0));
+  return (
+    <div className="viz viz-columns viz-stacked" data-dense={groups.length > 12 || undefined}>
+      <div className="viz-axis-y" aria-hidden>
+        {scale.ticks.map((tick) => (
+          <span key={tick} style={{ insetBlockEnd: `${(tick / scale.max) * 100}%` }}>
+            {axisFormat(tick)}
+          </span>
+        ))}
+      </div>
+      <div className="viz-plot">
+        <div className="viz-grid" aria-hidden>
+          {scale.ticks.map((tick) => (
+            <i key={tick} style={{ insetBlockEnd: `${(tick / scale.max) * 100}%` }} />
+          ))}
+        </div>
+        <ul className="viz-groups">
+          {groups.map((group, groupIndex) => (
+            <li key={group.label} tabIndex={0}>
+              <div
+                className="viz-stack"
+                style={{ blockSize: `${(totals[groupIndex]! / scale.max) * 100}%` }}
+              >
+                {showTotals && <b className="viz-stack-total">{format(totals[groupIndex]!)}</b>}
+                {/* Drawn top-down, so the first series sits on the baseline. */}
+                {group.values
+                  .map((value, index) => ({ value, index }))
+                  .reverse()
+                  .filter((part) => part.value > 0)
+                  .map((part) => (
+                    <i
+                      key={part.index}
+                      style={{ flexGrow: part.value, background: SERIES[part.index] }}
+                    />
+                  ))}
+              </div>
+              {groupIndex % labelEvery === 0 && (
+                <span
+                  className="viz-x-label"
+                  // On a phone every second label is dropped so they cannot collide.
+                  data-minor={
+                    labelEvery > 1 && groupIndex % (labelEvery * 2) !== 0 ? '' : undefined
+                  }
+                >
+                  {group.label}
+                </span>
+              )}
+              <div className="viz-tip" role="tooltip">
+                <strong>{group.label}</strong>
+                {group.values.map((value, index) => (
+                  <span key={index}>
+                    <i style={{ background: SERIES[index] }} aria-hidden />
+                    {seriesLabels[index]}
+                    <b>{format(value)}</b>
+                  </span>
+                ))}
+                <span className="viz-tip-total">
+                  {totalLabel}
+                  <b>{format(totals[groupIndex]!)}</b>
+                </span>
               </div>
             </li>
           ))}
